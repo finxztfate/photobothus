@@ -39,6 +39,8 @@ function EventBoothCapture({
   finderAspect,
   onFinderAspect,
   onFacingModeChange,
+  cameraOrientation = 'portrait',
+  showRotateHint = false,
   cameraRef,
   onShutter,
   onReview,
@@ -79,6 +81,12 @@ function EventBoothCapture({
         </div>
       </div>
 
+      {showRotateHint ? (
+        <p className="event-booth-hold-hint" role="status">
+          Phone is sideways — unlock rotation for a wider view, or keep shooting in portrait.
+        </p>
+      ) : null}
+
       <div className="event-booth-stage">
         <div
           className="event-booth-viewfinder"
@@ -88,7 +96,7 @@ function EventBoothCapture({
             ref={cameraRef}
             selectedFilter={selectedFilter}
             mirrored={mirrored}
-            orientation="portrait"
+            orientation={cameraOrientation === 'landscape' ? 'landscape' : 'portrait'}
             objectFit="cover"
             deviceId={selectedCamera}
             onError={onCameraError}

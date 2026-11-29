@@ -4,6 +4,7 @@ import Camera from '../components/Camera';
 import LayoutPreview from '../components/LayoutPreview';
 import { getAvailableCameras, getFilterFrame } from '../data/photoboothData';
 import { getLayoutById, getLayoutPhotoCount, isPublicLayout, resolveLayoutId } from '../data/filterTemplates';
+import useBoothHold from '../hooks/useBoothHold';
 import { enterMobileFullscreen } from '../utils/mobileFullscreen';
 import { withFrontScreenFlash } from '../utils/boothFlash';
 import './events/guest/EventPhotobooth.css';
@@ -55,6 +56,11 @@ function PhotoboothMobile() {
   const [selectedCamera, setSelectedCamera] = useState(null);
   const [mirrored, setMirrored] = useState(true);
   const [finderAspect, setFinderAspect] = useState(null);
+  const {
+    hold,
+    rotationLockedLandscape,
+    requestMotionPermission,
+  } = useBoothHold({ enabled: scene === 'capture' });
 
   useEffect(() => {
     getAvailableCameras().then(setAvailableCameras);
@@ -117,8 +123,9 @@ function PhotoboothMobile() {
     }
   }, [facingMode, flashEnabled, mirrored, retakeIndex, selectedFilter, slotCount]);
 
-  const startCountdown = useCallback(() => {
+  const startCountdown = useCallback(async () => {
     enterMobileFullscreen();
+    await requestMotionPermission();
     if (capturingRef.current || countdown != null) return;
     if (timerSeconds <= 0) {
       takeShot();
@@ -137,7 +144,7 @@ function PhotoboothMobile() {
       }
       setCountdown(remaining);
     }, 1000);
-  }, [countdown, takeShot, timerSeconds]);
+  }, [countdown, requestMotionPermission, takeShot, timerSeconds]);
 
   useEffect(() => {
     const onKeyDown = (event) => {
@@ -167,10 +174,14 @@ function PhotoboothMobile() {
   const onBoothInteract = (event) => {
     if (event.target instanceof Element && event.target.closest('.event-booth-back')) return;
     enterMobileFullscreen();
+    requestMotionPermission();
   };
 
   return (
-    <div className="event-mobile-booth public-mobile-booth" onPointerDown={onBoothInteract}>
+    <div
+      className={`event-mobile-booth public-mobile-booth${hold === 'landscape' ? ' is-hold-landscape' : ''}`}
+      onPointerDown={onBoothInteract}
+    >
       {flash && (
         <div
           className={`event-booth-screen-flash is-${flash}`}
@@ -253,6 +264,12 @@ function PhotoboothMobile() {
               </div>
             </div>
 
+            {rotationLockedLandscape ? (
+              <p className="event-booth-hold-hint" role="status">
+                Phone is sideways — unlock rotation for a wider view, or keep shooting in portrait.
+              </p>
+            ) : null}
+
             <div className="event-booth-stage">
               <div
                 className="event-booth-viewfinder"
@@ -262,7 +279,7 @@ function PhotoboothMobile() {
                   ref={cameraRef}
                   selectedFilter={selectedFilter}
                   mirrored={mirrored}
-                  orientation="portrait"
+                  orientation={hold === 'landscape' ? 'landscape' : 'portrait'}
                   objectFit="cover"
                   deviceId={selectedCamera}
                   onError={setCameraError}

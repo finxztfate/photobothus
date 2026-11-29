@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import { getAvailableCameras, getFilterFrame } from '../../../data/photoboothData';
 import { getLayoutById, getLayoutPhotoCount, resolveLayoutId } from '../../../data/stripLayouts';
+import useBoothHold from '../../../hooks/useBoothHold';
 import { enterMobileFullscreen } from '../../../utils/mobileFullscreen';
 import { saveEventBoothSession } from '../../../utils/eventBoothSession';
 import { layoutsAllowedForGuest } from '../../../utils/eventLayoutCapacity';
@@ -52,6 +53,11 @@ function EventPhotobooth() {
   const [finderAspect, setFinderAspect] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
+  const {
+    hold,
+    rotationLockedLandscape,
+    requestMotionPermission,
+  } = useBoothHold({ enabled: scene === 'capture' });
 
   useEffect(() => {
     getAvailableCameras().then(setAvailableCameras);
@@ -147,8 +153,9 @@ function EventPhotobooth() {
     }
   }, [facingMode, flashEnabled, mirrored, retakeIndex, selectedFilter, slotCount]);
 
-  const startCountdown = useCallback(() => {
+  const startCountdown = useCallback(async () => {
     enterMobileFullscreen();
+    await requestMotionPermission();
     if (capturingRef.current || countdown != null) return;
     if (timerSeconds <= 0) {
       takeShot();
@@ -167,7 +174,7 @@ function EventPhotobooth() {
       }
       setCountdown(remaining);
     }, 1000);
-  }, [countdown, takeShot, timerSeconds]);
+  }, [countdown, requestMotionPermission, takeShot, timerSeconds]);
 
   useEffect(() => {
     const onKeyDown = (event) => {
@@ -197,10 +204,14 @@ function EventPhotobooth() {
   const onBoothInteract = (event) => {
     if (event.target instanceof Element && event.target.closest('.event-booth-back')) return;
     enterMobileFullscreen();
+    requestMotionPermission();
   };
 
   return (
-    <div className="event-mobile-booth" onPointerDown={onBoothInteract}>
+    <div
+      className={`event-mobile-booth${hold === 'landscape' ? ' is-hold-landscape' : ''}`}
+      onPointerDown={onBoothInteract}
+    >
       {flash && (
         <div
           className={`event-booth-screen-flash is-${flash}`}
@@ -255,6 +266,8 @@ function EventPhotobooth() {
             finderAspect={finderAspect}
             onFinderAspect={setFinderAspect}
             onFacingModeChange={setFacingMode}
+            cameraOrientation={hold}
+            showRotateHint={rotationLockedLandscape}
             cameraRef={cameraRef}
             onShutter={startCountdown}
             onReview={() => setScene('review')}
