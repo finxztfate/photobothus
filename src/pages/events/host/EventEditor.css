@@ -82,10 +82,23 @@
   .event-capture-review .edit-header-actions {
     flex-wrap: wrap;
     justify-content: flex-end;
+    gap: 8px;
   }
 
   .edit-toolbar-cluster {
     width: 100%;
     justify-content: flex-end;
+  }
+
+  .event-editor-page,
+  .event-capture-review {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .event-capture-review input,
+  .event-capture-review select,
+  .event-capture-review button {
+    min-height: 44px;
   }
 }

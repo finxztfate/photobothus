@@ -13,7 +13,7 @@ function AdminSettings() {
   const [savingSystem, setSavingSystem] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
   const [system, setSystem] = useState({
-    maxGuestUploads: 2,
+    maxGuestUploads: 1,
     maxEventUploads: 30,
     eventCreationEnabled: true,
     imageAccessTtlHours: 24,

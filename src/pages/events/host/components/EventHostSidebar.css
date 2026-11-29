@@ -79,22 +79,35 @@
   .event-dash-sidebar {
     width: 100%;
     min-height: 0;
-    position: static;
+    position: sticky;
+    top: 0;
+    z-index: 20;
     flex-direction: row;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
-    gap: 4px 12px;
-    padding: 16px 20px 0;
+    gap: 4px 8px;
+    padding: 12px 12px 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    background: var(--bg-primary);
+    border-bottom: 1px solid var(--border-soft);
+  }
+
+  .event-dash-sidebar::-webkit-scrollbar {
+    display: none;
   }
 
   .event-dash-sidebar-kicker {
-    width: 100%;
-    margin: 0 0 4px;
+    display: none;
   }
 
   .event-dash-tab {
-    padding: 8px 4px;
+    flex: 0 0 auto;
+    padding: 12px 14px;
+    min-height: 44px;
     box-shadow: none;
+    white-space: nowrap;
   }
 
   .event-dash-tab.is-active {
@@ -102,6 +115,18 @@
   }
 
   .event-dash-content .auth-page:has(.event-details-card) {
-    padding: 24px 16px 64px;
+    padding: 20px 16px 64px;
+  }
+}
+
+@media (max-width: 480px) {
+  .event-dash-content .auth-page:has(.event-details-card) {
+    padding: 16px 12px 56px;
+  }
+
+  .event-dash-content .event-host-main,
+  .event-dash-content .events-page.hub-dash-page {
+    padding-left: 12px;
+    padding-right: 12px;
   }
 }

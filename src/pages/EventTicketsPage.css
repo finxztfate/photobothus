@@ -276,10 +276,17 @@
 
 @media (max-width: 640px) {
   .ticket-pricing-page {
-    padding: 28px 16px 64px;
+    padding: 28px 16px max(64px, env(safe-area-inset-bottom));
   }
 
   .ticket-pricing-grid {
     grid-template-columns: 1fr;
+  }
+
+  .ticket-pricing-page input,
+  .ticket-pricing-page select,
+  .ticket-pricing-page button {
+    min-height: 44px;
+    font-size: 16px;
   }
 }

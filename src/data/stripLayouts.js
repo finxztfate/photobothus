@@ -414,6 +414,50 @@ export function computeStripDimensions(layoutId) {
   };
 }
 
+/** Fit a strip into a preview box using real print dimensions (not just aspect text). */
+export function fitStripPreviewSize(layoutId, {
+  maxWidth = 220,
+  maxHeight = 360,
+  minShortSide = 88,
+  hardMaxWidth = 280,
+  hardMaxHeight = 400,
+} = {}) {
+  const { stripWidth, stripHeight } = computeStripDimensions(layoutId);
+  if (!(stripWidth > 0) || !(stripHeight > 0)) {
+    return {
+      width: maxWidth,
+      height: maxHeight,
+      aspectRatio: `${maxWidth} / ${maxHeight}`,
+    };
+  }
+
+  // Prefer the soft box first so most strips stay compact.
+  let scale = Math.min(maxWidth / stripWidth, maxHeight / stripHeight);
+  let width = stripWidth * scale;
+  let height = stripHeight * scale;
+
+  // Wide / short strips can become unreadably thin — grow the short edge.
+  const shortSide = Math.min(width, height);
+  if (shortSide > 0 && shortSide < minShortSide) {
+    scale *= minShortSide / shortSide;
+    width = stripWidth * scale;
+    height = stripHeight * scale;
+  }
+
+  // Only clamp to the hard box after the readability boost.
+  if (width > hardMaxWidth || height > hardMaxHeight) {
+    const contain = Math.min(hardMaxWidth / width, hardMaxHeight / height);
+    width *= contain;
+    height *= contain;
+  }
+
+  return {
+    width: Math.max(1, Math.round(width)),
+    height: Math.max(1, Math.round(height)),
+    aspectRatio: `${stripWidth} / ${stripHeight}`,
+  };
+}
+
 /** Physical print size for a single photobooth strip (not a twin cut sheet). */
 export function getStripPrintSize(layoutId) {
   const { stripWidth, stripHeight } = computeStripDimensions(layoutId);

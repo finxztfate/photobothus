@@ -133,19 +133,26 @@ function createFakeDb() {
       });
       return [{ affectedRows }];
     }],
-    [/^INSERT INTO events \(owner_id, name, host_name, event_date, starts_at, ends_at, location, welcome_message, hashtags, strips_enabled, allowed_layouts, code\)/, (p) => {
-      const [owner_id, name, host_name, event_date, starts_at, ends_at, location, welcome_message, hashtags, strips_enabled, allowed_layouts, code] = p;
+    [/^INSERT INTO events \(owner_id, name, host_name, event_date, starts_at, ends_at, location, welcome_message, hashtags, default_strip_title, default_strip_look_json, strips_enabled, allowed_layouts, code\)/, (p) => {
+      const [
+        owner_id, name, host_name, event_date, starts_at, ends_at, location, welcome_message,
+        hashtags, default_strip_title, default_strip_look_json, strips_enabled, allowed_layouts, code,
+      ] = p;
       const row = insert('events', {
         owner_id, name, host_name, event_date, starts_at, ends_at, location, welcome_message,
-        hashtags, strips_enabled, allowed_layouts, code, is_active: 1, completed_at: null,
+        hashtags, default_strip_title, default_strip_look_json,
+        strips_enabled, allowed_layouts, code, is_active: 1, completed_at: null,
       });
       return [{ insertId: row.id }];
     }],
-    [/^UPDATE events SET name = \?, host_name = \?, event_date = \?, starts_at = \?, ends_at = \?, location = \?, welcome_message = \?, hashtags = \?, strips_enabled = \?, allowed_layouts = \?, is_active = \?, completed_at = \? WHERE id = \?/, (p) => {
-      const [name, host_name, event_date, starts_at, ends_at, location, welcome_message, hashtags, strips_enabled, allowed_layouts, is_active, completed_at, id] = p;
+    [/^UPDATE events SET name = \?, host_name = \?, event_date = \?, starts_at = \?, ends_at = \?, location = \?, welcome_message = \?, hashtags = \?, default_strip_title = \?, default_strip_look_json = \?, strips_enabled = \?, allowed_layouts = \?, is_active = \?, completed_at = \? WHERE id = \?/, (p) => {
+      const [
+        name, host_name, event_date, starts_at, ends_at, location, welcome_message, hashtags,
+        default_strip_title, default_strip_look_json, strips_enabled, allowed_layouts, is_active, completed_at, id,
+      ] = p;
       Object.assign(tables.events.find((e) => e.id === Number(id)), {
         name, host_name, event_date, starts_at, ends_at, location, welcome_message, hashtags,
-        strips_enabled, allowed_layouts, is_active, completed_at,
+        default_strip_title, default_strip_look_json, strips_enabled, allowed_layouts, is_active, completed_at,
       });
       return [{ affectedRows: 1 }];
     }],
@@ -161,9 +168,9 @@ function createFakeDb() {
     [/^SELECT id(?:, name)?(?:, is_active)? FROM events WHERE id = \? AND owner_id = \?/, ([id, ownerId]) =>
       [tables.events.filter((e) => e.id === Number(id) && e.owner_id === ownerId)]],
     [/^SELECT owner_id(?:, is_active)? FROM events WHERE id = \?/, ([id]) => [tables.events.filter((e) => e.id === Number(id))]],
-    [/^SELECT id, name, host_name, event_date, starts_at, ends_at, location, welcome_message, hashtags, strips_enabled, allowed_layouts, code, is_active, created_at FROM events WHERE code = \?/, ([code]) =>
+    [/^SELECT id, name, host_name, event_date, starts_at, ends_at, location, welcome_message, hashtags, default_strip_title, default_strip_look_json, strips_enabled, allowed_layouts, code, is_active, created_at FROM events WHERE code = \?/, ([code]) =>
       [tables.events.filter((e) => e.code === code)]],
-    [/^SELECT id, is_active, allowed_layouts FROM events WHERE code = \?/, ([code]) =>
+    [/^SELECT id, is_active, allowed_layouts, default_strip_title, default_strip_look_json FROM events WHERE code = \?/, ([code]) =>
       [tables.events.filter((e) => e.code === code)]],
     [/^SELECT id, is_active FROM events WHERE code = \?/, ([code]) => [tables.events.filter((e) => e.code === code)]],
     [/^SELECT id, name, starts_at, ends_at FROM events WHERE owner_id = \? AND is_active = 1 AND starts_at IS NOT NULL AND ends_at IS NOT NULL AND \(\? IS NULL OR id <> \?\) AND starts_at < \? AND ends_at > \?/, ([ownerId, excludeId, , endsAt, startsAt]) => {
@@ -637,7 +644,8 @@ function createFakeDb() {
     addEvent: (row) =>
       insert('events', {
         host_name: null, event_date: null, starts_at: null, ends_at: null, location: null,
-        welcome_message: null, hashtags: null, strips_enabled: 0, allowed_layouts: null,
+        welcome_message: null, hashtags: null, default_strip_title: null, default_strip_look_json: null,
+        strips_enabled: 0, allowed_layouts: null,
         is_active: 1, completed_at: null,
         code: `code${ids.events + 1}`, ...row,
       }),

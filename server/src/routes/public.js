@@ -115,7 +115,8 @@ router.get('/events/:code', async (req, res) => {
     await closeExpiredEventsQuietly();
     const [rows] = await pool.query(
       `SELECT id, name, host_name, event_date, starts_at, ends_at, location, welcome_message,
-              hashtags, strips_enabled, allowed_layouts, code, is_active, created_at
+              hashtags, default_strip_title, default_strip_look_json,
+              strips_enabled, allowed_layouts, code, is_active, created_at
        FROM events WHERE code = ? LIMIT 1`,
       [code]
     );
@@ -159,6 +160,8 @@ router.get('/events/:code', async (req, res) => {
         location: event.location,
         welcomeMessage: event.welcome_message,
         hashtags: event.hashtags,
+        defaultStripTitle: event.default_strip_title || null,
+        defaultStripLook: parseLookJson(event.default_strip_look_json),
         stripsEnabled: !!event.strips_enabled,
         allowedLayouts,
         code: event.code,
@@ -187,7 +190,8 @@ router.post('/events/:code/strips', publicUploadLimiter, uploadSession, async (r
     // An upload that arrives after the event's end time is refused like any closed event.
     await closeExpiredEventsQuietly();
     const [events] = await pool.query(
-      'SELECT id, is_active, allowed_layouts FROM events WHERE code = ? LIMIT 1',
+      `SELECT id, is_active, allowed_layouts, default_strip_title, default_strip_look_json
+       FROM events WHERE code = ? LIMIT 1`,
       [code]
     );
 
@@ -242,7 +246,10 @@ router.post('/events/:code/strips', publicUploadLimiter, uploadSession, async (r
       });
     }
 
-    const title = String(req.body.title || '').trim() || null;
+    const title =
+      String(req.body.title || '').trim() ||
+      String(events[0].default_strip_title || '').trim() ||
+      'Event strip';
     const photoKeys = [];
     for (const file of photos) {
       const key = await prepareUploadedImage(file);
@@ -253,7 +260,7 @@ router.post('/events/:code/strips', publicUploadLimiter, uploadSession, async (r
     if (image) preparedKeys.push(imageUrl);
 
     const photoUrlsJson = photoKeys.length ? JSON.stringify(photoKeys) : null;
-    const lookJson = serializeLook(req.body.look);
+    const lookJson = serializeLook(req.body.look) || events[0].default_strip_look_json || null;
 
     const [result] = await pool.query(
       `INSERT INTO strips (user_id, guest_key, event_id, title, image_url, layout_id, photo_urls, look_json)

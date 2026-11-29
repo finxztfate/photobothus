@@ -122,18 +122,17 @@ test('an admin cannot list or delete customer strips', async () => {
   assert.ok(app.db.tables.strips.some((row) => row.id === strip.id));
 });
 
-test('a guest is stopped after 2 uploads to the same event', async () => {
+test('a guest is stopped after 1 upload to the same event', async () => {
   const event = app.db.addEvent({ owner_id: host.id, name: 'Guest cap' });
-  const key = 'guest-twolimitxxx';
-  assert.equal((await app.guestUpload(event.code, key)).status, 201);
-  const second = await app.guestUpload(event.code, key);
-  assert.equal(second.status, 201);
-  assert.equal(second.body.uploadsRemaining, 0);
-  assert.equal(second.body.maxGuestUploads, 2);
+  const key = 'guest-onelimitxxxx';
+  const first = await app.guestUpload(event.code, key);
+  assert.equal(first.status, 201);
+  assert.equal(first.body.uploadsRemaining, 0);
+  assert.equal(first.body.maxGuestUploads, 1);
 
   const refused = await app.guestUpload(event.code, key);
   assert.equal(refused.status, 403);
-  assert.match(refused.body.error, /2 photos/);
+  assert.match(refused.body.error, /1 photos/);
 });
 
 // ---- per-event photo cap
@@ -241,6 +240,23 @@ test('a booth session stores layout and each photo as one guest upload', async (
   const names = zipEntryNames(Buffer.from(await zipRes.arrayBuffer()));
   assert.equal(names.length, 1);
   assert.match(names[0], /-Event_strip\./);
+});
+
+test('guest uploads inherit event default strip title and look', async () => {
+  const event = app.db.addEvent({
+    owner_id: host.id,
+    name: 'Defaulted look',
+    default_strip_title: 'Host Default Strip',
+    default_strip_look_json: JSON.stringify({ customBg: '#123456', customBorder: '#ffffff', showDate: false }),
+  });
+  const created = await app.guestSessionUpload(event.code, 'guest-defaultlook', {
+    layoutId: 1,
+    photoCount: 2,
+    title: '',
+  });
+  assert.equal(created.status, 201);
+  assert.equal(created.body.strip.title, 'Host Default Strip');
+  assert.equal(created.body.strip.look.customBg, '#123456');
 });
 
 test('host cannot open a strip while the event is live', async () => {

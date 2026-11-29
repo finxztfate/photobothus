@@ -146,6 +146,33 @@
   max-height: none;
 }
 
+@media (max-width: 640px) {
+  .event-guest-nav {
+    padding: 12px 14px;
+    padding-top: max(12px, env(safe-area-inset-top));
+    gap: 8px 12px;
+  }
+
+  .event-guest-nav-links {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px;
+  }
+
+  .event-guest-nav-links::-webkit-scrollbar {
+    display: none;
+  }
+
+  .event-guest-nav-links a {
+    flex: 0 0 auto;
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
 /* On larger screens, keep guest shell readable but still phone-oriented */
 @media (min-width: 768px) {
   .event-guest-nav {

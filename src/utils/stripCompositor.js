@@ -7,11 +7,38 @@ import {
   STRIP_CUT_GAP,
   STRIP_PADDING,
   STRIP_PRINT_DPI,
+  getLayoutById,
   getStripPrintSize,
   shouldPrintTwinStrips,
   stripPlacementOptions,
 } from '../data/stripLayouts';
 import { drawRetroFrame, ensureRetroFrameFonts } from './retroFrames';
+
+/** Size 4x6 3/4 Poses get rounded photo cells (10% of the short side). */
+const PHOTO_CELL_RADIUS_RATIO = 0.1;
+const ROUNDED_PHOTO_LAYOUT_IDS = new Set([6, 7]); // 4x6-3poses, 4x6-4poses
+
+function layoutUsesRoundedPhotos(layoutId) {
+  const layout = getLayoutById(layoutId);
+  return ROUNDED_PHOTO_LAYOUT_IDS.has(Number(layout?.id));
+}
+
+function clipRoundedPhotoCell(ctx, x, y, w, h, ratio = PHOTO_CELL_RADIUS_RATIO) {
+  const radius = Math.min(w, h) * ratio;
+  ctx.beginPath();
+  if (typeof ctx.roundRect === 'function') {
+    ctx.roundRect(x, y, w, h, radius);
+  } else {
+    const r = Math.min(radius, w / 2, h / 2);
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  ctx.clip();
+}
 
 function loadImage(src) {
   return new Promise((resolve) => {
@@ -56,11 +83,14 @@ export function drawImageCover(ctx, image, x, y, width, height, zoom = 1) {
 function fillBackground(ctx, customBg, stripWidth, stripHeight) {
   if (typeof customBg === 'string' && (customBg.startsWith('/') || customBg.startsWith('data:image'))) {
     return loadImage(customBg).then((bgImage) => {
+      // Solid base so translucent photo backgrounds don't show through as empty canvas.
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, stripWidth, stripHeight);
       if (bgImage) {
+        ctx.save();
+        ctx.globalAlpha = 0.8;
         drawImageCover(ctx, bgImage, 0, 0, stripWidth, stripHeight);
-      } else {
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, stripWidth, stripHeight);
+        ctx.restore();
       }
     });
   }
@@ -117,40 +147,109 @@ function hexLuminance(hex) {
 }
 
 export function isLightBackground(customBg) {
-  if (typeof customBg !== 'string' || customBg.startsWith('/')) return false;
+  if (typeof customBg !== 'string') return false;
+  // Image backgrounds (uploaded art / paths): assume dark treatment (light text + shadow).
+  if (customBg.startsWith('/') || customBg.startsWith('data:image')) return false;
   const hexes = customBg.match(/#[0-9a-f]{6}/gi) || [];
   const values = hexes.map(hexLuminance).filter((v) => v !== null);
   if (!values.length) return false;
   return values.reduce((sum, v) => sum + v, 0) / values.length > 0.6;
 }
 
-async function drawBrand(ctx, darkRect, customBg, stripHeight) {
+const BRAND_SIZE_SCALE = {
+  sm: 0.8,
+  md: 1,
+  lg: 1.45,
+  xl: 1.9,
+};
+
+export function normalizeBrandSize(value) {
+  const key = String(value || 'md').toLowerCase();
+  return BRAND_SIZE_SCALE[key] ? key : 'md';
+}
+
+function wrapBrandLines(ctx, text, maxWidth) {
+  const words = String(text || '').split(/\s+/).filter(Boolean);
+  if (!words.length) return [String(text || '')];
+
+  const lines = [];
+  let current = words[0];
+  for (let i = 1; i < words.length; i += 1) {
+    const trial = `${current} ${words[i]}`;
+    if (ctx.measureText(trial).width <= maxWidth) {
+      current = trial;
+    } else {
+      lines.push(current);
+      current = words[i];
+    }
+  }
+  lines.push(current);
+  return lines;
+}
+
+async function drawBrand(
+  ctx,
+  darkRect,
+  customBg,
+  stripHeight,
+  brandText = BRAND_TEXT,
+  brandColor = null,
+  paddingBottom = STRIP_PADDING.bottom,
+  brandSize = 'md',
+) {
   if (!darkRect) return;
-  const maxWidth = darkRect.w * 0.8;
-  let fontSize = Math.min(darkRect.w * 0.055, darkRect.h * 0.28);
+  const text = String(brandText || '').trim() || BRAND_TEXT;
+  const sizeKey = normalizeBrandSize(brandSize);
+  const sizeScale = BRAND_SIZE_SCALE[sizeKey] || 1;
+  const maxWidth = darkRect.w * 0.88;
+  const maxBlockHeight = darkRect.h * 0.85;
+  let fontSize = Math.min(darkRect.w * 0.055, darkRect.h * 0.28) * sizeScale;
   await ensureFontLoaded(BRAND_FONT, fontSize);
 
   ctx.save();
-  ctx.font = `${fontSize}px ${BRAND_FONT}`;
-  const measured = ctx.measureText(BRAND_TEXT).width;
-  if (measured > maxWidth) {
-    fontSize *= maxWidth / measured;
+  const lineGap = 1.2;
+  let lines = [text];
+  for (let step = 0; step < 28; step += 1) {
     ctx.font = `${fontSize}px ${BRAND_FONT}`;
+    lines = wrapBrandLines(ctx, text, maxWidth);
+
+    let widest = 0;
+    lines.forEach((line) => {
+      widest = Math.max(widest, ctx.measureText(line).width);
+    });
+    if (widest > maxWidth) {
+      fontSize *= maxWidth / widest;
+      continue;
+    }
+
+    const blockHeight = fontSize * lineGap * lines.length;
+    if (blockHeight <= maxBlockHeight || fontSize <= 8) break;
+    fontSize *= 0.92;
   }
 
+  ctx.font = `${fontSize}px ${BRAND_FONT}`;
+
+  const explicit = typeof brandColor === 'string' && /^#[0-9a-f]{6}$/i.test(brandColor.trim())
+    ? brandColor.trim()
+    : null;
   const light = isLightBackground(customBg);
-  ctx.fillStyle = light ? '#16120C' : '#ffffff';
-  if (!light) {
+  const fill = explicit || (light ? '#16120C' : '#ffffff');
+  ctx.fillStyle = fill;
+  const fillLum = hexLuminance(fill);
+  if (fillLum === null ? !light : fillLum > 0.55) {
     ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
     ctx.shadowBlur = fontSize * 0.3;
   }
-  const gap = fontSize * 0.3;
+  const gap = Math.max(4, fontSize * 0.25);
   const rectBottom = darkRect.y + darkRect.h;
-  const touchesStripBottom = stripHeight - rectBottom <= STRIP_PADDING.bottom + 1;
+  const touchesStripBottom = stripHeight - rectBottom <= paddingBottom + 1;
   const bottom = (touchesStripBottom ? stripHeight : rectBottom) - gap;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'bottom';
-  ctx.fillText(BRAND_TEXT, darkRect.x + gap, bottom);
+  lines.forEach((line, index) => {
+    const fromBottom = (lines.length - 1 - index) * fontSize * lineGap;
+    ctx.fillText(line, darkRect.x + gap, bottom - fromBottom);
+  });
   ctx.restore();
 }
 
@@ -244,8 +343,24 @@ export async function renderStripToCanvas({
   dateX,
   dateY,
   omitBackground = false,
+  brandText = BRAND_TEXT,
+  brandColor = null,
+  brandSize = 'md',
+  scale = 1,
+  mimeType = 'image/png',
+  quality = 0.92,
 }) {
-  const { padding, stripWidth, stripHeight } = computeStripDimensions(layoutId);
+  const dims = computeStripDimensions(layoutId);
+  const rawScale = Number(scale);
+  const s = Number.isFinite(rawScale) && rawScale > 0 && rawScale < 1 ? rawScale : 1;
+  const stripWidth = Math.max(1, Math.round(dims.stripWidth * s));
+  const stripHeight = Math.max(1, Math.round(dims.stripHeight * s));
+  const padding = {
+    top: dims.padding.top * s,
+    bottom: dims.padding.bottom * s,
+    side: dims.padding.side * s,
+  };
+  const scaledDateSize = dateSize * s;
 
   const canvas = document.createElement('canvas');
   canvas.width = stripWidth;
@@ -269,34 +384,63 @@ export async function renderStripToCanvas({
   if (drawable.some(({ photo }) => photo.frame)) await ensureRetroFrameFonts();
 
   const placements = getPhotoPlacements(layoutId, stripWidth, stripHeight, placementOptions);
+  const roundPhotos = layoutUsesRoundedPhotos(layoutId);
   drawable.forEach(({ photo, img }, idx) => {
     const slot = placements[idx];
     if (!slot) return;
     const { x, y, w, h } = slot;
+    ctx.save();
+    if (roundPhotos) clipRoundedPhotoCell(ctx, x, y, w, h);
     drawImageCover(ctx, img, x, y, w, h);
     if (photo.frame) drawRetroFrame(ctx, photo.frame, slot, { index: idx });
-    if (customBorder && customBorder !== '#000000' && customBorder !== customBg) {
+    ctx.restore();
+    const imageBg = typeof customBg === 'string'
+      && (customBg.startsWith('/') || customBg.startsWith('data:image'));
+    // Photo backgrounds already define the mat — skip cell strokes (esp. white) that read as corner fringing.
+    if (!imageBg && customBorder && customBorder !== '#000000' && customBorder !== customBg) {
       ctx.strokeStyle = customBorder;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(x, y, w, h);
+      ctx.lineWidth = Math.max(1, 2 * s);
+      if (roundPhotos) {
+        ctx.beginPath();
+        const radius = Math.min(w, h) * PHOTO_CELL_RADIUS_RATIO;
+        if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, w, h, radius);
+        else {
+          const r = Math.min(radius, w / 2, h / 2);
+          ctx.moveTo(x + r, y);
+          ctx.arcTo(x + w, y, x + w, y + h, r);
+          ctx.arcTo(x + w, y + h, x, y + h, r);
+          ctx.arcTo(x, y + h, x, y, r);
+          ctx.arcTo(x, y, x + w, y, r);
+          ctx.closePath();
+        }
+        ctx.stroke();
+      } else {
+        ctx.strokeRect(x, y, w, h);
+      }
     }
   });
 
-  const isCustomArtwork = typeof customBg === 'string' && customBg.startsWith('data:image');
-  if (!isCustomArtwork) {
-    const darkRects = getDarkPlacements(layoutId, stripWidth, stripHeight, placementOptions);
-    const brandRect = darkRects.reduce(
-      (largest, rect) => (!largest || rect.w * rect.h > largest.w * largest.h ? rect : largest),
-      null
-    );
-    await drawBrand(ctx, brandRect, customBg, stripHeight);
-  }
+  const darkRects = getDarkPlacements(layoutId, stripWidth, stripHeight, placementOptions);
+  const brandRect = darkRects.reduce(
+    (largest, rect) => (!largest || rect.w * rect.h > largest.w * largest.h ? rect : largest),
+    null
+  );
+  await drawBrand(
+    ctx,
+    brandRect,
+    customBg,
+    stripHeight,
+    brandText,
+    brandColor,
+    padding.bottom,
+    brandSize,
+  );
 
   if (showDate) {
-    await ensureFontLoaded(dateFont, dateSize);
+    await ensureFontLoaded(dateFont, scaledDateSize);
 
     const dateText = getDateStampText();
-    ctx.font = `${dateSize}px ${dateFont}`;
+    ctx.font = `${scaledDateSize}px ${dateFont}`;
     ctx.fillStyle = dateColor;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -309,12 +453,15 @@ export async function renderStripToCanvas({
       datePosition,
       dateX,
       dateY,
-      dateSize,
+      dateSize: scaledDateSize,
     });
 
     ctx.fillText(dateText, dateXpx, dateYpx);
   }
 
+  if (mimeType === 'image/jpeg') {
+    return canvas.toDataURL('image/jpeg', typeof quality === 'number' ? quality : 0.72);
+  }
   return canvas.toDataURL('image/png');
 }
 

@@ -7,8 +7,10 @@ import { DEFAULT_MAX_EVENT_UPLOADS } from '../../../data/eventLimits';
 import { allLayoutIds, serializeAllowedLayoutsForApi } from '../../../utils/eventLayoutCapacity';
 import EventScheduleFields from './components/EventScheduleFields';
 import EventAllowedLayoutsField from './components/EventAllowedLayoutsField';
+import EventDefaultStripCustomizer from './components/EventDefaultStripCustomizer';
 import { EventHostDashLayout } from './components/EventHostSidebar';
 import '../../AuthPages.css';
+import '../../EditPage.css';
 
 function EventHostCreatePage() {
   const { isAuthenticated, isCustomer, loading } = useAuth();
@@ -23,6 +25,17 @@ function EventHostCreatePage() {
     welcomeMessage: '',
     hashtags: '',
     allowedLayouts: allLayoutIds(),
+    defaultStripTitle: 'Event strip',
+    defaultStripLook: {
+      customBg: '#000000',
+      customBorder: '#000000',
+      showDate: false,
+      dateSize: 12,
+      dateColor: '#E8A33D',
+      dateFont: '"Krona One", sans-serif',
+      brandColor: '#ffffff',
+      brandSize: 'md',
+    },
   });
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -113,6 +126,8 @@ function EventHostCreatePage() {
           hashtags: form.hashtags,
           stripsEnabled: true,
           allowedLayouts: serializeAllowedLayoutsForApi(form.allowedLayouts),
+          defaultStripTitle: String(form.defaultStripTitle || '').trim() || 'Event strip',
+          defaultStripLook: form.defaultStripLook,
         },
       });
       navigate(`/events/${data.event.id}`);
@@ -193,6 +208,17 @@ function EventHostCreatePage() {
           selectedIds={form.allowedLayouts}
           adminMaxEventUploads={adminMaxEventUploads}
           onChange={(allowedLayouts) => setForm((prev) => ({ ...prev, allowedLayouts }))}
+        />
+
+        <EventDefaultStripCustomizer
+          title={form.defaultStripTitle}
+          look={form.defaultStripLook}
+          allowedLayouts={form.allowedLayouts}
+          onTitleChange={(defaultStripTitle) => setForm((prev) => ({ ...prev, defaultStripTitle }))}
+          onLookChange={(patch) => setForm((prev) => ({
+            ...prev,
+            defaultStripLook: { ...prev.defaultStripLook, ...patch },
+          }))}
         />
 
         <button type="submit" disabled={submitting || !!schedule.error || !quota.tickets}>

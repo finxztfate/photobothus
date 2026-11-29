@@ -47,6 +47,19 @@ export async function fetchAllEventStrips(eventId) {
   return strips;
 }
 
+async function mapPool(items, concurrency, worker) {
+  const limit = Math.max(1, concurrency);
+  let nextIndex = 0;
+  const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (nextIndex < items.length) {
+      const current = nextIndex;
+      nextIndex += 1;
+      await worker(items[current], current);
+    }
+  });
+  await Promise.all(runners);
+}
+
 export async function applyLookToEventStrips({
   eventId,
   look,
@@ -55,14 +68,15 @@ export async function applyLookToEventStrips({
 } = {}) {
   if (!eventId || !look) return;
   const strips = await fetchAllEventStrips(eventId);
-  for (const item of strips) {
-    if (Number(item.id) === Number(skipStripId)) continue;
+  const targets = strips.filter((item) => Number(item.id) !== Number(skipStripId));
+
+  await mapPool(targets, 3, async (item) => {
     const urls = item.photoUrls || [];
     const layoutId = item.layoutId != null ? resolveLayoutId(item.layoutId) : null;
     const mappedLook = lookForLayout(look, layoutId, sourceLayoutId);
     if (!urls.length || !layoutId) {
       await patchHostStrip(eventId, item.id, { look: mappedLook });
-      continue;
+      return;
     }
     const photos = urls.map((src, index) => ({
       id: `${item.id}-${index}`,
@@ -81,10 +95,13 @@ export async function applyLookToEventStrips({
       dateX: mappedLook.dateX,
       dateY: mappedLook.dateY,
       dateFont: mappedLook.dateFont,
+      brandText: item.title || 'Event strip',
+      brandColor: mappedLook.brandColor || null,
+      brandSize: mappedLook.brandSize || 'md',
     });
     const previewFile = dataUrl
       ? await dataUrlToFile(dataUrl, `event-strip-${item.id}.png`)
       : null;
     await patchHostStrip(eventId, item.id, { look: mappedLook, previewFile });
-  }
+  });
 }

@@ -8,13 +8,13 @@ CREATE TABLE IF NOT EXISTS app_settings (
 ) ENGINE=InnoDB;
 
 INSERT INTO app_settings (setting_key, setting_value)
-SELECT 'max_guest_uploads', '2'
+SELECT 'max_guest_uploads', '1'
 WHERE NOT EXISTS (
   SELECT 1 FROM app_settings WHERE setting_key = 'max_guest_uploads'
 );
 
-UPDATE app_settings SET setting_value = '2'
-WHERE setting_key = 'max_guest_uploads' AND setting_value IN ('3', '4', '10');
+UPDATE app_settings SET setting_value = '1'
+WHERE setting_key = 'max_guest_uploads' AND setting_value IN ('2', '3', '4', '10');
 
 INSERT INTO app_settings (setting_key, setting_value)
 SELECT 'image_access_ttl_hours', '24'

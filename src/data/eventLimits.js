@@ -1,5 +1,5 @@
 /** Per-guest upload cap. Must stay in sync with server `max_guest_uploads` default. */
-export const DEFAULT_MAX_GUEST_UPLOADS = 2;
+export const DEFAULT_MAX_GUEST_UPLOADS = 1;
 
 /** Event-wide strip cap. Must stay in sync with server `max_event_uploads` default. */
 export const DEFAULT_MAX_EVENT_UPLOADS = 30;

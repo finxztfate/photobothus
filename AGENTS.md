@@ -4,7 +4,7 @@
 ```
 src/
 ├── components/     # Reusable UI components (Camera.js)
-├── hooks/          # Custom React hooks (useFaceDetection.js)
+├── hooks/          # Custom React hooks
 ├── data/           # Static data and configurations (filterTemplates.js, photoboothData.js)
 ├── utils/          # Shared helpers (customization.js, eventLook.js, eventBoothSession.js)
 ├── pages/
@@ -24,5 +24,5 @@ src/
 
 ## Testing
 - Tests use React Testing Library
-- Mocks for face-api and react-webcam are in setupTests.js
+- Mocks for react-webcam are in setupTests.js
 - API tests: `npm test` inside `server/` (Node's built-in test runner, no database needed; the MySQL stand-in is `server/test-support/fakeDb.js`)

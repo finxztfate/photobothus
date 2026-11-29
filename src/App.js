@@ -1,44 +1,17 @@
 import { BrowserRouter as Router, Routes, Route, Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import Home from './pages/Home';
-import Spotlight from './pages/Spotlight';
-import Photobooth from './pages/Photobooth';
 import Layout from './pages/Layout';
-import EditPage from './pages/EditPage';
 import About from './pages/About';
 import Faq from './pages/Faq';
 import Feedback from './pages/Feedback';
 import Terms from './pages/Terms';
 import Privacy from './pages/Privacy';
-import AdminFeedback from './pages/AdminFeedback';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import Welcome from './pages/Welcome';
-import MyGallery from './pages/MyGallery';
-import EventTicketsPage from './pages/EventTicketsPage';
-import {
-  EventHostListPage,
-  EventHostDetailPage,
-  EventHostCreatePage,
-  EventHostEditPage,
-  EventEditor,
-} from './pages/events/host';
-import {
-  EventGuestShell,
-  EventPublic,
-  EventLayouts,
-  EventPhotobooth,
-} from './pages/events/guest';
-import AdminLogin from './pages/AdminLogin';
-import AdminShell from './pages/AdminShell';
-import AdminOverview from './pages/AdminOverview';
-import AdminUsers from './pages/AdminUsers';
-import AdminEvents from './pages/AdminEvents';
-import AdminPayments from './pages/AdminPayments';
-import AdminSettings from './pages/AdminSettings';
-import AdminSpotlight from './pages/AdminSpotlight';
 import SiteFooter from './components/SiteFooter';
 import LoadingModal from './components/LoadingModal';
 import ConfirmModal from './components/ConfirmModal';
@@ -52,6 +25,38 @@ import { AuthProvider, useAuth } from './utils/auth';
 import { apiRequest } from './utils/api';
 import { SPOTLIGHT_ENABLED } from './data/features';
 import './App.css';
+
+const Spotlight = lazy(() => import('./pages/Spotlight'));
+const Photobooth = lazy(() => import('./pages/Photobooth'));
+const EditPage = lazy(() => import('./pages/EditPage'));
+const MyGallery = lazy(() => import('./pages/MyGallery'));
+const EventTicketsPage = lazy(() => import('./pages/EventTicketsPage'));
+const EventHostListPage = lazy(() => import('./pages/events/host/EventHostListPage'));
+const EventHostDetailPage = lazy(() => import('./pages/events/host/EventHostDetailPage'));
+const EventHostCreatePage = lazy(() => import('./pages/events/host/EventHostCreatePage'));
+const EventHostEditPage = lazy(() => import('./pages/events/host/EventHostEditPage'));
+const EventEditor = lazy(() => import('./pages/events/host/EventEditor'));
+const EventGuestShell = lazy(() => import('./pages/events/guest/EventGuestShell'));
+const EventPublic = lazy(() => import('./pages/events/guest/EventPublic'));
+const EventLayouts = lazy(() => import('./pages/events/guest/EventLayouts'));
+const EventPhotobooth = lazy(() => import('./pages/events/guest/EventPhotobooth'));
+const AdminLogin = lazy(() => import('./pages/AdminLogin'));
+const AdminShell = lazy(() => import('./pages/AdminShell'));
+const AdminOverview = lazy(() => import('./pages/AdminOverview'));
+const AdminUsers = lazy(() => import('./pages/AdminUsers'));
+const AdminEvents = lazy(() => import('./pages/AdminEvents'));
+const AdminPayments = lazy(() => import('./pages/AdminPayments'));
+const AdminSettings = lazy(() => import('./pages/AdminSettings'));
+const AdminSpotlight = lazy(() => import('./pages/AdminSpotlight'));
+const AdminFeedback = lazy(() => import('./pages/AdminFeedback'));
+
+function RouteFallback() {
+  return (
+    <div className="route-fallback" role="status" aria-live="polite">
+      Loading…
+    </div>
+  );
+}
 
 const NAV_LINKS = [
   { to: '/', label: 'Home' },
@@ -101,6 +106,7 @@ function App() {
               <AuthApiGuard>
               <div className="App" data-theme={theme}>
                 <LoadingModal />
+                <Suspense fallback={<RouteFallback />}>
                 <Routes>
                   <Route path="/" element={<SitePage className="page-home" {...navProps}><Home /></SitePage>} />
                   <Route
@@ -160,6 +166,7 @@ function App() {
                   </Route>
                   <Route path="*" element={<NotFound />} />
                 </Routes>
+                </Suspense>
                 <CookieConsent />
               </div>
               </AuthApiGuard>

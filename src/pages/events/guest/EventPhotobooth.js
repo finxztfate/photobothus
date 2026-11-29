@@ -77,7 +77,13 @@ function EventPhotobooth() {
     setIsSaving(true);
     setSaveError('');
     try {
-      await saveEventBoothSession({ code, layoutId: layout, photos });
+      await saveEventBoothSession({
+        code,
+        layoutId: layout,
+        photos,
+        defaultStripTitle: event?.defaultStripTitle,
+        defaultStripLook: event?.defaultStripLook,
+      });
       setScene('done');
     } catch (err) {
       setSaveError(err.message || 'Couldn’t save. Check your connection.');
@@ -85,7 +91,7 @@ function EventPhotobooth() {
       savingRef.current = false;
       setIsSaving(false);
     }
-  }, [code, layout]);
+  }, [code, event?.defaultStripLook, event?.defaultStripTitle, layout]);
 
   const retakeAll = () => {
     setCapturedPhotos([]);

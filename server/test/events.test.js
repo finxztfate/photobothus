@@ -298,3 +298,23 @@ test('photo strips stay off until the host turns them on', async () => {
   });
   assert.equal(disabled.body.event.stripsEnabled, false);
 });
+
+test('creating an event can set default strip title and look', async () => {
+  const owner = extraHost();
+  const created = await app.api('POST', '/api/events', {
+    as: owner,
+    body: eventDetails({
+      name: 'Styled defaults',
+      defaultStripTitle: 'My Event Strip',
+      defaultStripLook: { customBg: '#112233', customBorder: '#ffffff', showDate: false },
+    }),
+  });
+  assert.equal(created.status, 201);
+  assert.equal(created.body.event.defaultStripTitle, 'My Event Strip');
+  assert.equal(created.body.event.defaultStripLook.customBg, '#112233');
+
+  const publicView = await app.api('GET', `/api/public/events/${created.body.event.code}`);
+  assert.equal(publicView.status, 200);
+  assert.equal(publicView.body.event.defaultStripTitle, 'My Event Strip');
+  assert.equal(publicView.body.event.defaultStripLook.customBg, '#112233');
+});

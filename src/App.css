@@ -37,6 +37,7 @@
   --accent-text: #E8A33D;
   --btn-text: #F0EFEF;
   --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.35);
+  --shadow-control: 0 3px 10px rgba(0, 0, 0, 0.28);
   --panel-gradient: linear-gradient(135deg, #E8CAA0 0%, #A27D48 100%);
   --panel-text: #2a1810;
   --danger-text: #ffb3a7;
@@ -75,6 +76,7 @@
   --text-muted: #6f5035;
   --accent-text: #824C00;
   --shadow-card: 0 10px 28px rgba(130, 76, 0, 0.16);
+  --shadow-control: 0 3px 10px rgba(130, 76, 0, 0.14);
   --danger-text: #b42318;
   --danger-bg: #fff1f1;
   --danger-border: #f3c1c1;
@@ -82,6 +84,19 @@
   --success-bg: #e8f8ef;
   --success-border: #b9e2c8;
   --form-scheme: light;
+}
+
+.route-fallback {
+  min-height: 40vh;
+  display: grid;
+  place-items: center;
+  padding: 40px 20px;
+  color: var(--text-muted);
+  font-family: var(--font-subheading);
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .theme-toggle {
@@ -189,10 +204,14 @@ body {
 
 .App {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   background: var(--bg-primary);
   color: var(--text-body);
+  overflow-x: clip;
+  width: 100%;
+  max-width: 100vw;
 }
 
 .page-photobooth-wrapper {
@@ -596,7 +615,21 @@ nav a,
 @media (max-width: 768px) {
   .navbar {
     padding: 10px 16px;
+    padding-top: max(10px, env(safe-area-inset-top));
     gap: 12px;
+  }
+
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+
+  button,
+  .hub-primary-btn,
+  .event-host-btn,
+  .nav-actions .nav-auth-btn {
+    touch-action: manipulation;
   }
 
   .logo-text {

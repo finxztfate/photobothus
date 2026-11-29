@@ -55,3 +55,24 @@
   border-color: var(--btn-border, #6e4000) !important;
   color: #f0efef !important;
 }
+
+@media (max-width: 520px) {
+  .confirm-modal-backdrop {
+    padding: 16px;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+
+  .confirm-modal {
+    padding: 18px 16px;
+  }
+
+  .confirm-modal-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .confirm-modal-actions button {
+    width: 100%;
+    min-height: 44px;
+  }
+}

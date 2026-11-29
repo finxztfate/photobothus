@@ -85,6 +85,27 @@ async function ensureEventScheduleColumns(connection, database) {
   }
 }
 
+async function ensureEventLookColumns(connection, database) {
+  const [columns] = await connection.query(
+    `SELECT COLUMN_NAME AS name FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'events'
+       AND COLUMN_NAME IN ('default_strip_title', 'default_strip_look_json')`,
+    [database]
+  );
+  const existing = new Set(columns.map((column) => column.name));
+  const changes = [];
+  if (!existing.has('default_strip_title')) {
+    changes.push('ADD COLUMN default_strip_title VARCHAR(140) DEFAULT NULL AFTER hashtags');
+  }
+  if (!existing.has('default_strip_look_json')) {
+    changes.push('ADD COLUMN default_strip_look_json TEXT DEFAULT NULL AFTER default_strip_title');
+  }
+  if (changes.length) {
+    await connection.query(`ALTER TABLE events ${changes.join(', ')}`);
+    console.log('Added event default strip look columns');
+  }
+}
+
 // Existing strips tables were created before Spotlight. Add the opt-in flag.
 // The picks table itself is created by schema.sql.
 async function ensureSpotlightColumn(connection, database) {
@@ -220,6 +241,7 @@ async function main() {
     await connection.query(schema);
     console.log(`Schema applied to "${config.database}" on ${config.host}:${config.port}`);
     await ensureEventScheduleColumns(connection, config.database);
+    await ensureEventLookColumns(connection, config.database);
     await ensureSpotlightColumn(connection, config.database);
     await ensureStripSessionColumns(connection, config.database);
     await ensureSpotlightLikes(connection, config.database);

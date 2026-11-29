@@ -32,6 +32,8 @@ CREATE TABLE IF NOT EXISTS events (
   location VARCHAR(255) DEFAULT NULL,
   welcome_message TEXT DEFAULT NULL,
   hashtags VARCHAR(500) DEFAULT NULL,
+  default_strip_title VARCHAR(140) DEFAULT NULL,
+  default_strip_look_json TEXT DEFAULT NULL,
   strips_enabled TINYINT(1) NOT NULL DEFAULT 0,
   allowed_layouts TEXT NULL DEFAULT NULL,
   code VARCHAR(32) NOT NULL,
@@ -138,14 +140,14 @@ CREATE TABLE IF NOT EXISTS app_settings (
 ) ENGINE=InnoDB;
 
 INSERT INTO app_settings (setting_key, setting_value)
-SELECT 'max_guest_uploads', '2'
+SELECT 'max_guest_uploads', '1'
 FROM DUAL
 WHERE NOT EXISTS (
   SELECT 1 FROM app_settings WHERE setting_key = 'max_guest_uploads'
 );
 
-UPDATE app_settings SET setting_value = '2'
-WHERE setting_key = 'max_guest_uploads' AND setting_value IN ('3', '4', '10');
+UPDATE app_settings SET setting_value = '1'
+WHERE setting_key = 'max_guest_uploads' AND setting_value IN ('2', '3', '4', '10');
 
 INSERT INTO app_settings (setting_key, setting_value)
 SELECT 'image_access_ttl_hours', '24'

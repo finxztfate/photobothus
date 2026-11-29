@@ -63,7 +63,7 @@ const FAQS = [
           welcome message, layouts, and strip look.
         </p>
         <p>
-          Each guest can upload up to 2 strips. Each event holds up to 30 strips total. Choosing
+          Each guest can upload up to 1 strip. Each event holds up to 30 strips total. Choosing
           only some layouts (instead of all) can raise how many strips fit the same storage budget.
         </p>
       </>

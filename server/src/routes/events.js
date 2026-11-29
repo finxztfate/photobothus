@@ -17,6 +17,7 @@ const {
   mapStripRows,
   deleteStripById,
   deleteEventAndFiles,
+  parseLookJson,
   storedKeysForStrip,
 } = require('../utils/stripHelpers');
 const { lookJsonFromBody, applyLookToEvent, saveStripLook } = require('../utils/stripLook');
@@ -82,6 +83,19 @@ function normalizeHashtags(value) {
   return tags.length ? tags.join(' ') : null;
 }
 
+function normalizeDefaultStripTitle(value, fallback = null) {
+  if (value === undefined) return fallback;
+  const next = String(value || '').trim().slice(0, 140);
+  return next || null;
+}
+
+function normalizeDefaultStripLook(value, fallback = null) {
+  if (value === undefined) return fallback;
+  if (value === null || value === '') return null;
+  const parsed = parseLookJson(value);
+  return parsed ? JSON.stringify(parsed) : null;
+}
+
 function mapEvent(row, { adminMaxEventUploads } = {}) {
   const isActive = !!row.is_active;
   const allowedLayouts = parseAllowedLayouts(row.allowed_layouts);
@@ -99,6 +113,8 @@ function mapEvent(row, { adminMaxEventUploads } = {}) {
     location: row.location || null,
     welcomeMessage: row.welcome_message || null,
     hashtags: row.hashtags || null,
+    defaultStripTitle: row.default_strip_title || null,
+    defaultStripLook: parseLookJson(row.default_strip_look_json),
     stripsEnabled: row.strips_enabled == null ? false : !!row.strips_enabled,
     allowedLayouts,
     suggestedMaxEventUploads,
@@ -141,6 +157,14 @@ function readEventFields(body, fallback = {}) {
     body.hashtags != null
       ? normalizeHashtags(body.hashtags)
       : fallback.hashtags ?? null;
+  const defaultStripTitle = normalizeDefaultStripTitle(
+    body.defaultStripTitle,
+    fallback.default_strip_title ?? null
+  );
+  const defaultStripLookJson = normalizeDefaultStripLook(
+    body.defaultStripLook,
+    fallback.default_strip_look_json ?? null
+  );
   const stripsEnabled =
     body.stripsEnabled != null
       ? body.stripsEnabled ? 1 : 0
@@ -158,6 +182,8 @@ function readEventFields(body, fallback = {}) {
     location,
     welcomeMessage,
     hashtags,
+    defaultStripTitle,
+    defaultStripLookJson,
     stripsEnabled,
     allowedLayouts,
   };
@@ -244,8 +270,9 @@ router.post('/', async (req, res) => {
         const [result] = await pool.query(
           `INSERT INTO events
             (owner_id, name, host_name, event_date, starts_at, ends_at, location,
-             welcome_message, hashtags, strips_enabled, allowed_layouts, code)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             welcome_message, hashtags, default_strip_title, default_strip_look_json,
+             strips_enabled, allowed_layouts, code)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             req.user.id,
             fields.name,
@@ -256,6 +283,8 @@ router.post('/', async (req, res) => {
             fields.location,
             fields.welcomeMessage,
             fields.hashtags,
+            fields.defaultStripTitle,
+            fields.defaultStripLookJson,
             fields.stripsEnabled,
             serializeAllowedLayouts(fields.allowedLayouts),
             code,
@@ -549,7 +578,8 @@ router.patch('/:id', async (req, res) => {
     await pool.query(
       `UPDATE events
        SET name = ?, host_name = ?, event_date = ?, starts_at = ?, ends_at = ?, location = ?,
-           welcome_message = ?, hashtags = ?, strips_enabled = ?, allowed_layouts = ?,
+           welcome_message = ?, hashtags = ?, default_strip_title = ?, default_strip_look_json = ?,
+           strips_enabled = ?, allowed_layouts = ?,
            is_active = ?, completed_at = ?
        WHERE id = ?`,
       [
@@ -561,6 +591,8 @@ router.patch('/:id', async (req, res) => {
         fields.location,
         fields.welcomeMessage,
         fields.hashtags,
+        fields.defaultStripTitle,
+        fields.defaultStripLookJson,
         fields.stripsEnabled,
         serializeAllowedLayouts(fields.allowedLayouts),
         isActive,

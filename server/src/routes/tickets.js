@@ -28,7 +28,7 @@ function polarConfig() {
   };
 }
 
-const CONTACT_EMAIL = 'finxztfate@gmail.com';
+const CONTACT_EMAIL = 'photobothus@gmail.com';
 const CHECKOUT_UNAVAILABLE_MESSAGE =
   `Online ticket checkout is not available yet. You can still earn tickets from Spotlight, or email ${CONTACT_EMAIL} for a grant.`;
 

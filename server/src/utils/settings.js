@@ -1,7 +1,7 @@
 const { pool } = require('../db');
 
 const DEFAULTS = {
-  max_guest_uploads: '2',
+  max_guest_uploads: '1',
   max_event_uploads: '30',
   event_creation_enabled: '1',
   image_access_ttl_hours: '24',

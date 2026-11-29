@@ -9,6 +9,14 @@
   color: var(--text-heading);
   font: inherit;
   line-height: 1.45;
+  box-sizing: border-box;
+}
+
+@media (max-width: 480px) {
+  .feedback-page .feedback-card textarea {
+    font-size: 16px;
+    min-height: 160px;
+  }
 }
 
 .feedback-success {
