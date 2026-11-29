@@ -4,7 +4,7 @@ import Camera from '../components/Camera';
 import LayoutPreview from '../components/LayoutPreview';
 import { getAvailableCameras, getFilterFrame } from '../data/photoboothData';
 import { getLayoutById, getLayoutPhotoCount, isPublicLayout, resolveLayoutId } from '../data/filterTemplates';
-import useBoothHold from '../hooks/useBoothHold';
+import useBoothHold, { captureAspectForHold } from '../hooks/useBoothHold';
 import { enterMobileFullscreen } from '../utils/mobileFullscreen';
 import { withFrontScreenFlash } from '../utils/boothFlash';
 import './events/guest/EventPhotobooth.css';
@@ -61,6 +61,7 @@ function PhotoboothMobile() {
     rotationLockedLandscape,
     requestMotionPermission,
   } = useBoothHold({ enabled: scene === 'capture' });
+  const captureAspect = captureAspectForHold(hold);
 
   useEffect(() => {
     getAvailableCameras().then(setAvailableCameras);
@@ -88,9 +89,11 @@ function PhotoboothMobile() {
         enabled: flashEnabled,
         facingMode,
         setFlash,
-        capture: () => cameraRef.current.captureNative({
+        capture: () => cameraRef.current.captureBooth({
           mirrored,
           settleMs: 40,
+          aspect: captureAspect,
+          fit: 'cover',
         }),
       });
       if (!dataUrl) {
@@ -121,7 +124,7 @@ function PhotoboothMobile() {
       capturingRef.current = false;
       setIsCapturing(false);
     }
-  }, [facingMode, flashEnabled, mirrored, retakeIndex, selectedFilter, slotCount]);
+  }, [captureAspect, facingMode, flashEnabled, mirrored, retakeIndex, selectedFilter, slotCount]);
 
   const startCountdown = useCallback(async () => {
     enterMobileFullscreen();
@@ -273,7 +276,7 @@ function PhotoboothMobile() {
             <div className="event-booth-stage">
               <div
                 className="event-booth-viewfinder"
-                style={finderAspect ? { '--finder-aspect': String(finderAspect) } : undefined}
+                style={{ '--finder-aspect': String(captureAspect) }}
               >
                 <Camera
                   ref={cameraRef}

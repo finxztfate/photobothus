@@ -3,6 +3,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 const HOLD_MARGIN = 12;
 const ORIENT_THROTTLE_MS = 80;
 
+/** Finder + capture crop: portrait tall, landscape wide (matches booth cover crop). */
+export function captureAspectForHold(hold) {
+  return hold === 'landscape' ? 4 / 3 : 3 / 4;
+}
+
 function screenHoldFromType(type) {
   return String(type || '').startsWith('landscape') ? 'landscape' : 'portrait';
 }

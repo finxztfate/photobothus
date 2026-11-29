@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import { getAvailableCameras, getFilterFrame } from '../../../data/photoboothData';
 import { getLayoutById, getLayoutPhotoCount, resolveLayoutId } from '../../../data/stripLayouts';
-import useBoothHold from '../../../hooks/useBoothHold';
+import useBoothHold, { captureAspectForHold } from '../../../hooks/useBoothHold';
 import { enterMobileFullscreen } from '../../../utils/mobileFullscreen';
 import { saveEventBoothSession } from '../../../utils/eventBoothSession';
 import { layoutsAllowedForGuest } from '../../../utils/eventLayoutCapacity';
@@ -58,6 +58,7 @@ function EventPhotobooth() {
     rotationLockedLandscape,
     requestMotionPermission,
   } = useBoothHold({ enabled: scene === 'capture' });
+  const captureAspect = captureAspectForHold(hold);
 
   useEffect(() => {
     getAvailableCameras().then(setAvailableCameras);
@@ -118,9 +119,11 @@ function EventPhotobooth() {
         enabled: flashEnabled,
         facingMode,
         setFlash,
-        capture: () => cameraRef.current.captureNative({
+        capture: () => cameraRef.current.captureBooth({
           mirrored,
           settleMs: 40,
+          aspect: captureAspect,
+          fit: 'cover',
         }),
       });
       if (!dataUrl) {
@@ -151,7 +154,7 @@ function EventPhotobooth() {
       capturingRef.current = false;
       setIsCapturing(false);
     }
-  }, [facingMode, flashEnabled, mirrored, retakeIndex, selectedFilter, slotCount]);
+  }, [captureAspect, facingMode, flashEnabled, mirrored, retakeIndex, selectedFilter, slotCount]);
 
   const startCountdown = useCallback(async () => {
     enterMobileFullscreen();
@@ -263,7 +266,7 @@ function EventPhotobooth() {
             onSwitchCamera={switchCamera}
             mirrored={mirrored}
             onToggleMirror={() => setMirrored((on) => !on)}
-            finderAspect={finderAspect}
+            finderAspect={captureAspect}
             onFinderAspect={setFinderAspect}
             onFacingModeChange={setFacingMode}
             cameraOrientation={hold}
