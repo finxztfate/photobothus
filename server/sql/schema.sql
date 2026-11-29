@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS events (
   welcome_message TEXT DEFAULT NULL,
   hashtags VARCHAR(500) DEFAULT NULL,
   default_strip_title VARCHAR(140) DEFAULT NULL,
-  default_strip_look_json TEXT DEFAULT NULL,
+  default_strip_look_json MEDIUMTEXT DEFAULT NULL,
   strips_enabled TINYINT(1) NOT NULL DEFAULT 0,
   allowed_layouts TEXT NULL DEFAULT NULL,
   code VARCHAR(32) NOT NULL,

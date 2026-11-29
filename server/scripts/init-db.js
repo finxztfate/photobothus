@@ -85,24 +85,59 @@ async function ensureEventScheduleColumns(connection, database) {
   }
 }
 
+/** CREATE TABLE IF NOT EXISTS never upgrades old Railway tables — add missing event columns. */
 async function ensureEventLookColumns(connection, database) {
   const [columns] = await connection.query(
-    `SELECT COLUMN_NAME AS name FROM information_schema.COLUMNS
-     WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'events'
-       AND COLUMN_NAME IN ('default_strip_title', 'default_strip_look_json')`,
+    `SELECT COLUMN_NAME AS name, DATA_TYPE AS dataType
+     FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'events'`,
     [database]
   );
-  const existing = new Set(columns.map((column) => column.name));
+  const byName = new Map(columns.map((column) => [column.name, column]));
   const changes = [];
-  if (!existing.has('default_strip_title')) {
-    changes.push('ADD COLUMN default_strip_title VARCHAR(140) DEFAULT NULL AFTER hashtags');
+
+  if (!byName.has('host_name')) {
+    changes.push('ADD COLUMN host_name VARCHAR(255) DEFAULT NULL');
   }
-  if (!existing.has('default_strip_look_json')) {
-    changes.push('ADD COLUMN default_strip_look_json TEXT DEFAULT NULL AFTER default_strip_title');
+  if (!byName.has('event_date')) {
+    changes.push('ADD COLUMN event_date DATE DEFAULT NULL');
   }
+  if (!byName.has('location')) {
+    changes.push('ADD COLUMN location VARCHAR(255) DEFAULT NULL');
+  }
+  if (!byName.has('welcome_message')) {
+    changes.push('ADD COLUMN welcome_message TEXT DEFAULT NULL');
+  }
+  if (!byName.has('hashtags')) {
+    changes.push('ADD COLUMN hashtags VARCHAR(500) DEFAULT NULL');
+  }
+  if (!byName.has('default_strip_title')) {
+    changes.push('ADD COLUMN default_strip_title VARCHAR(140) DEFAULT NULL');
+  }
+  if (!byName.has('default_strip_look_json')) {
+    changes.push('ADD COLUMN default_strip_look_json MEDIUMTEXT DEFAULT NULL');
+  }
+  if (!byName.has('strips_enabled')) {
+    changes.push('ADD COLUMN strips_enabled TINYINT(1) NOT NULL DEFAULT 0');
+  }
+  if (!byName.has('allowed_layouts')) {
+    changes.push('ADD COLUMN allowed_layouts TEXT NULL DEFAULT NULL');
+  }
+  if (!byName.has('completed_at')) {
+    changes.push('ADD COLUMN completed_at TIMESTAMP NULL DEFAULT NULL');
+  }
+
   if (changes.length) {
     await connection.query(`ALTER TABLE events ${changes.join(', ')}`);
-    console.log('Added event default strip look columns');
+    console.log(`Added event columns: ${changes.map((c) => c.split(' ')[2]).join(', ')}`);
+  }
+
+  const look = byName.get('default_strip_look_json');
+  if (look && String(look.dataType || '').toLowerCase() === 'text') {
+    await connection.query(
+      'ALTER TABLE events MODIFY COLUMN default_strip_look_json MEDIUMTEXT DEFAULT NULL'
+    );
+    console.log('Widened default_strip_look_json to MEDIUMTEXT');
   }
 }
 

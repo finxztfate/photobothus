@@ -68,7 +68,12 @@ function sendEventError(res, err, message) {
   console.error(err);
   if (err.code === 'ER_BAD_FIELD_ERROR') {
     return res.status(500).json({
-      error: `${message}. Did you run migrate_event_schedule.sql / migrate_event_allowed_layouts.sql?`,
+      error: `${message}. Database is missing an events column — redeploy so init-db can migrate it.`,
+    });
+  }
+  if (err.code === 'ER_DATA_TOO_LONG') {
+    return res.status(400).json({
+      error: 'Strip look defaults are too large. Use a smaller background photo or a solid color.',
     });
   }
   return res.status(500).json({ error: message });
@@ -90,11 +95,20 @@ function normalizeDefaultStripTitle(value, fallback = null) {
   return next || null;
 }
 
+const MAX_DEFAULT_STRIP_LOOK_CHARS = 700_000;
+
 function normalizeDefaultStripLook(value, fallback = null) {
   if (value === undefined) return fallback;
   if (value === null || value === '') return null;
   const parsed = parseLookJson(value);
-  return parsed ? JSON.stringify(parsed) : null;
+  if (!parsed) return null;
+  const json = JSON.stringify(parsed);
+  if (json.length > MAX_DEFAULT_STRIP_LOOK_CHARS) {
+    throw badRequest(
+      'Background photo is too large for event defaults. Use a smaller image (under about 500 KB) or a solid color.'
+    );
+  }
+  return json;
 }
 
 function mapEvent(row, { adminMaxEventUploads } = {}) {

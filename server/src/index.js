@@ -134,7 +134,9 @@ app.use((err, _req, res, _next) => {
     return;
   }
   if (err.type === 'entity.too.large') {
-    res.status(413).json({ error: 'Request body is too large' });
+    res.status(413).json({
+      error: 'Request is too large. Use a smaller strip background photo (or a solid color) and try again.',
+    });
     return;
   }
   const status = err.status || 500;

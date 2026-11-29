@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { STRIP_LAYOUTS, fitStripPreviewSize } from '../../../../data/stripLayouts';
 import { layoutsAllowedForGuest } from '../../../../utils/eventLayoutCapacity';
+import { compressStripBackground } from '../../../../utils/stripBgImage';
 import { renderStripToCanvas } from '../../../../utils/stripCompositor';
 
 const SLIDE_MS = 3200;
@@ -46,15 +47,6 @@ function previewPhotos(photoCount) {
 
 function cleanTitle(value) {
   return String(value || '').trim().slice(0, 140);
-}
-
-function readImageDataUrl(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
-    reader.onerror = () => reject(new Error('Could not read image'));
-    reader.readAsDataURL(file);
-  });
 }
 
 function isPresetTitleColor(value) {
@@ -107,9 +99,25 @@ function EventDefaultStripCustomizer({
   const [paused, setPaused] = useState(false);
   const [swatchColor, setSwatchColor] = useState(look?.brandColor || '#ffffff');
   const [bgFileName, setBgFileName] = useState('');
+  const [bgError, setBgError] = useState('');
   const colorRafRef = useRef(null);
   const draftColorRef = useRef(look?.brandColor || '#ffffff');
   const hasImageBg = isImageBackground(look?.customBg);
+
+  const applyBackgroundFile = async (file) => {
+    if (!file) return;
+    setBgError('');
+    try {
+      const dataUrl = await compressStripBackground(file);
+      setBgFileName(file.name || 'Background photo');
+      onLookChange({
+        customBg: dataUrl,
+        customBorder: '#000000',
+      });
+    } catch (err) {
+      setBgError(err.message || 'Could not use that background photo.');
+    }
+  };
 
   useEffect(() => {
     setDraftTitle(title || '');
@@ -360,20 +368,8 @@ function EventDefaultStripCustomizer({
                           accept="image/png,image/jpeg,image/webp"
                           onChange={async (event) => {
                             const file = event.target.files?.[0];
-                            if (!file) return;
-                            try {
-                              const dataUrl = await readImageDataUrl(file);
-                              if (!dataUrl) return;
-                              setBgFileName(file.name || 'Background photo');
-                              onLookChange({
-                                customBg: dataUrl,
-                                customBorder: '#000000',
-                              });
-                            } catch {
-                              // keep existing value on failure
-                            } finally {
-                              event.target.value = '';
-                            }
+                            await applyBackgroundFile(file);
+                            event.target.value = '';
                           }}
                           aria-label="Replace background photo"
                         />
@@ -403,20 +399,8 @@ function EventDefaultStripCustomizer({
                       accept="image/png,image/jpeg,image/webp"
                       onChange={async (event) => {
                         const file = event.target.files?.[0];
-                        if (!file) return;
-                        try {
-                          const dataUrl = await readImageDataUrl(file);
-                          if (!dataUrl) return;
-                          setBgFileName(file.name || 'Background photo');
-                          onLookChange({
-                            customBg: dataUrl,
-                            customBorder: '#000000',
-                          });
-                        } catch {
-                          // keep existing value on failure
-                        } finally {
-                          event.target.value = '';
-                        }
+                        await applyBackgroundFile(file);
+                        event.target.value = '';
                       }}
                       aria-label="Upload background photo"
                     />
@@ -424,6 +408,7 @@ function EventDefaultStripCustomizer({
                   <p className="event-strip-bg-help">Upload one image to use as the default strip background.</p>
                 </>
               )}
+              {bgError ? <p className="event-strip-bg-error">{bgError}</p> : null}
             </div>
           </div>
         </div>
