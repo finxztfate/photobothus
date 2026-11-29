@@ -58,10 +58,11 @@ function PhotoboothMobile() {
   const [finderAspect, setFinderAspect] = useState(null);
   const {
     hold,
-    rotationLockedLandscape,
+    toggleHold,
     requestMotionPermission,
   } = useBoothHold({ enabled: scene === 'capture' });
   const captureAspect = captureAspectForHold(hold);
+  const frameLabel = hold === 'landscape' ? 'Wide' : 'Tall';
 
   useEffect(() => {
     getAvailableCameras().then(setAvailableCameras);
@@ -244,6 +245,15 @@ function PhotoboothMobile() {
               <div className="event-booth-top-actions">
                 <button
                   type="button"
+                  className="event-booth-icon-btn is-active"
+                  onClick={toggleHold}
+                  aria-label={`Frame ${frameLabel}. Tap to switch tall or wide crop.`}
+                  title="Switch tall / wide crop"
+                >
+                  {frameLabel}
+                </button>
+                <button
+                  type="button"
                   className={`event-booth-icon-btn${flashEnabled ? ' is-active' : ''}`}
                   onClick={() => setFlashEnabled((on) => !on)}
                   aria-pressed={flashEnabled}
@@ -267,15 +277,13 @@ function PhotoboothMobile() {
               </div>
             </div>
 
-            {rotationLockedLandscape ? (
-              <p className="event-booth-hold-hint" role="status">
-                Phone is sideways — unlock rotation for a wider view, or keep shooting in portrait.
-              </p>
-            ) : null}
+            <p className="event-booth-hold-hint" role="status">
+              Frame {frameLabel} — tap Frame to switch. Flip is front/back camera.
+            </p>
 
             <div className="event-booth-stage">
               <div
-                className="event-booth-viewfinder"
+                className={`event-booth-viewfinder${hold === 'landscape' ? ' is-wide' : ' is-tall'}`}
                 style={{ '--finder-aspect': String(captureAspect) }}
               >
                 <Camera

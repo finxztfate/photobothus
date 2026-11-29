@@ -48,6 +48,15 @@
   border: 1px solid color-mix(in srgb, var(--accent, #d8850f) 35%, transparent);
 }
 
+.event-booth-viewfinder.is-tall {
+  width: min(100%, calc(100cqh * 0.75), 340px);
+}
+
+.event-booth-viewfinder.is-wide {
+  width: min(100%, 520px);
+  max-height: min(48dvh, 320px);
+}
+
 .event-mobile-booth.is-hold-landscape {
   max-width: min(100%, 720px);
 }

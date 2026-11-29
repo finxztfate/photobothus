@@ -55,7 +55,7 @@ function EventPhotobooth() {
   const [saveError, setSaveError] = useState('');
   const {
     hold,
-    rotationLockedLandscape,
+    toggleHold,
     requestMotionPermission,
   } = useBoothHold({ enabled: scene === 'capture' });
   const captureAspect = captureAspectForHold(hold);
@@ -270,7 +270,7 @@ function EventPhotobooth() {
             onFinderAspect={setFinderAspect}
             onFacingModeChange={setFacingMode}
             cameraOrientation={hold}
-            showRotateHint={rotationLockedLandscape}
+            onToggleFrame={toggleHold}
             cameraRef={cameraRef}
             onShutter={startCountdown}
             onReview={() => setScene('review')}

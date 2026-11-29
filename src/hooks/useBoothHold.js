@@ -33,11 +33,12 @@ function holdFromTilt(beta, gamma, previous) {
 
 /**
  * Combines Screen Orientation + DeviceOrientation for mobile booth hold.
- * Prefer physical tilt when permission allows (works with rotation lock).
+ * Manual frame override always wins — tilt/auto is a fallback only.
  */
 export default function useBoothHold({ enabled = true } = {}) {
   const [screenHold, setScreenHold] = useState(readScreenHold);
   const [deviceHold, setDeviceHold] = useState(null);
+  const [manualHold, setManualHold] = useState(null);
   const [motionPermission, setMotionPermission] = useState('unknown');
   const lastMotionAt = useRef(0);
   const deviceHoldRef = useRef(null);
@@ -80,6 +81,8 @@ export default function useBoothHold({ enabled = true } = {}) {
     if (needsPermission && motionPermission !== 'granted') return undefined;
 
     const onOrient = (event) => {
+      // Manual crop lock ignores tilt so the button stays in control.
+      if (manualHold) return;
       const now = Date.now();
       if (now - lastMotionAt.current < ORIENT_THROTTLE_MS) return;
       lastMotionAt.current = now;
@@ -89,7 +92,7 @@ export default function useBoothHold({ enabled = true } = {}) {
 
     window.addEventListener('deviceorientation', onOrient, { passive: true });
     return () => window.removeEventListener('deviceorientation', onOrient);
-  }, [enabled, motionPermission]);
+  }, [enabled, manualHold, motionPermission]);
 
   const requestMotionPermission = useCallback(async () => {
     if (typeof window === 'undefined') return 'unsupported';
@@ -112,15 +115,34 @@ export default function useBoothHold({ enabled = true } = {}) {
     }
   }, []);
 
-  const hold = deviceHold || screenHold;
-  const rotationLockedLandscape = deviceHold === 'landscape' && screenHold === 'portrait';
+  const autoHold = deviceHold || screenHold;
+  const hold = manualHold || autoHold;
+
+  const setHold = useCallback((next) => {
+    setManualHold(next === 'landscape' ? 'landscape' : 'portrait');
+  }, []);
+
+  const toggleHold = useCallback(() => {
+    setManualHold((prev) => {
+      const current = prev || deviceHoldRef.current || readScreenHold();
+      return current === 'landscape' ? 'portrait' : 'landscape';
+    });
+  }, []);
+
+  const rotationLockedLandscape = !manualHold
+    && deviceHold === 'landscape'
+    && screenHold === 'portrait';
 
   return {
     hold,
+    autoHold,
     screenHold,
     deviceHold,
+    manualHold,
     motionPermission,
     rotationLockedLandscape,
     requestMotionPermission,
+    setHold,
+    toggleHold,
   };
 }
