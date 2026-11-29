@@ -165,9 +165,10 @@ function createFakeDb() {
     [/^SELECT \* FROM events WHERE id = \? AND owner_id = \?/, ([id, ownerId]) =>
       [tables.events.filter((e) => e.id === Number(id) && e.owner_id === ownerId)]],
     [/^SELECT \* FROM events WHERE id = \?/, ([id]) => [tables.events.filter((e) => e.id === Number(id))]],
-    [/^SELECT id(?:, name)?(?:, is_active)? FROM events WHERE id = \? AND owner_id = \?/, ([id, ownerId]) =>
+    [/^SELECT id(?:, name)?(?:, is_active)?(?:, starts_at)? FROM events WHERE id = \? AND owner_id = \?/, ([id, ownerId]) =>
       [tables.events.filter((e) => e.id === Number(id) && e.owner_id === ownerId)]],
-    [/^SELECT owner_id(?:, is_active)? FROM events WHERE id = \?/, ([id]) => [tables.events.filter((e) => e.id === Number(id))]],
+    [/^SELECT owner_id(?:, is_active)?(?:, starts_at)? FROM events WHERE id = \?/, ([id]) =>
+      [tables.events.filter((e) => e.id === Number(id))]],
     [/^SELECT id, name, host_name, event_date, starts_at, ends_at, location, welcome_message, hashtags, default_strip_title, default_strip_look_json, strips_enabled, allowed_layouts, code, is_active, created_at FROM events WHERE code = \?/, ([code]) =>
       [tables.events.filter((e) => e.code === code)]],
     [/^SELECT id, is_active, allowed_layouts, default_strip_title, default_strip_look_json FROM events WHERE code = \?/, ([code]) =>

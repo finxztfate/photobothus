@@ -29,7 +29,8 @@ function EventBoothCapture({
   onFilterChange,
   cameraError,
   onCameraError,
-  flash,
+  flashEnabled,
+  onToggleFlash,
   availableCameras,
   selectedCamera,
   onSwitchCamera,
@@ -37,6 +38,7 @@ function EventBoothCapture({
   onToggleMirror,
   finderAspect,
   onFinderAspect,
+  onFacingModeChange,
   cameraRef,
   onShutter,
   onReview,
@@ -52,6 +54,15 @@ function EventBoothCapture({
           Photo {shotNumber} of {slotCount}
         </p>
         <div className="event-booth-top-actions">
+          <button
+            type="button"
+            className={`event-booth-icon-btn${flashEnabled ? ' is-active' : ''}`}
+            onClick={onToggleFlash}
+            aria-pressed={flashEnabled}
+            aria-label={flashEnabled ? 'Flash on' : 'Flash off'}
+          >
+            Flash
+          </button>
           {availableCameras.length > 1 && (
             <button type="button" className="event-booth-icon-btn" onClick={onSwitchCamera}>
               Flip
@@ -81,6 +92,7 @@ function EventBoothCapture({
             objectFit="cover"
             deviceId={selectedCamera}
             onError={onCameraError}
+            onFacingModeChange={onFacingModeChange}
             onVideoDimensionsChange={({ aspect }) => {
               if (aspect > 0) onFinderAspect(aspect);
             }}
@@ -90,7 +102,6 @@ function EventBoothCapture({
           {countdown != null && (
             <div className="event-booth-countdown" aria-live="assertive">{countdown}</div>
           )}
-          {flash && <div className="event-booth-flash" />}
           {capturedPhotos.length > 0 && (
             <LayoutPreview
               layout={layout}

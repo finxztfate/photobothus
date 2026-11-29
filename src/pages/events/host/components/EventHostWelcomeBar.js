@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom';
-import { formatEventDateTime } from '../../../../utils/eventSchedule';
+import { formatEventDateTime, hostPhotosLocked } from '../../../../utils/eventSchedule';
 
 function EventHostWelcomeBar({ event, copied, busy, onCopyLink, onToggleActive, onToggleStrips }) {
   const closesAt = event.isActive && event.endsAt ? formatEventDateTime(event.endsAt) : '';
+  const photosLocked = hostPhotosLocked(event);
+  const startsAt = event.startsAt ? formatEventDateTime(event.startsAt) : '';
 
   return (
     <section className="event-host-welcome">
@@ -12,9 +14,11 @@ function EventHostWelcomeBar({ event, copied, busy, onCopyLink, onToggleActive, 
         </p>
         <h1>{event.name}</h1>
         <p>
-          {event.isActive
-            ? `Guest photos stay hidden until the event ends${closesAt ? ` · Closes ${closesAt}` : ''}`
-            : 'Guest photos are unlocked. Review, remove, and download the set.'}
+          {photosLocked
+            ? `Guest photos unlock when the event starts${startsAt ? ` · Opens ${startsAt}` : ''}${closesAt ? ` · Closes ${closesAt}` : ''}`
+            : event.isActive
+              ? `Guest photos are live${closesAt ? ` · Closes ${closesAt}` : ''}. Review, remove, and download anytime.`
+              : 'Guest photos are unlocked. Review, remove, and download the set.'}
         </p>
         <label className="event-host-checkbox">
           <input

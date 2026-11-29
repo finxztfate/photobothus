@@ -181,6 +181,7 @@ const Camera = forwardRef(function Camera(
     onError = null,
     onSwitchCamera = null,
     onVideoDimensionsChange = null,
+    onFacingModeChange = null,
     frameId = null,
     frameIndex = 0,
     sharp = false,
@@ -297,8 +298,17 @@ const Camera = forwardRef(function Camera(
     reportVideoDimensions(videoEl);
   };
 
+  const reportFacingMode = () => {
+    if (!onFacingModeChange) return;
+    const video = getVideoElementRaw();
+    const track = video?.srcObject?.getVideoTracks?.()?.[0];
+    const facing = track?.getSettings?.()?.facingMode || null;
+    onFacingModeChange(facing);
+  };
+
   const handleUserMedia = () => {
     onError?.('');
+    reportFacingMode();
     window.requestAnimationFrame(() => reportVideoDimensions());
     window.setTimeout(() => reportVideoDimensions(), 250);
   };

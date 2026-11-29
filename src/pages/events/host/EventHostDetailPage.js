@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { apiRequest, downloadFile } from '../../../utils/api';
 import { useAuth } from '../../../utils/auth';
+import { hostPhotosLocked } from '../../../utils/eventSchedule';
 import { EventHostDashLayout } from './components/EventHostSidebar';
 import EventHostWelcomeBar from './components/EventHostWelcomeBar';
 import EventHostStatsGrid from './components/EventHostStatsGrid';
@@ -122,13 +123,15 @@ function EventHostDetailPage() {
     }
   };
 
+  const photosLocked = hostPhotosLocked(event);
+
   const requestDownloadAll = () => {
-    if (!stripCount || event?.isActive) return;
+    if (!stripCount || photosLocked) return;
     setDownloadPrompt(true);
   };
 
   const downloadAll = async () => {
-    if (!stripCount || event?.isActive) return;
+    if (!stripCount || photosLocked) return;
     setDownloadPrompt(false);
     setDownloading(true);
     setError('');
@@ -219,7 +222,7 @@ function EventHostDetailPage() {
             onDownloadAll={requestDownloadAll}
             onRemove={removeStrip}
             removingId={removingId}
-            locked={event.isActive}
+            locked={photosLocked}
           />
 
           {downloadPrompt && (

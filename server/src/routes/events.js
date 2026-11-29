@@ -26,6 +26,7 @@ const {
   readInstant,
   toDateOnly,
   findOverlappingEvent,
+  hostPhotosLocked,
 } = require('../utils/eventSchedule');
 const { readPage, pageOf } = require('../utils/pagination');
 const { isEventCreationEnabled, getMaxEventUploads } = require('../utils/settings');
@@ -340,14 +341,16 @@ router.get('/:id', async (req, res) => {
 router.get('/:id/download', async (req, res) => {
   try {
     const [events] = await pool.query(
-      'SELECT id, name, is_active FROM events WHERE id = ? AND owner_id = ? LIMIT 1',
+      'SELECT id, name, is_active, starts_at FROM events WHERE id = ? AND owner_id = ? LIMIT 1',
       [req.params.id, req.user.id]
     );
     if (!events.length) {
       return res.status(404).json({ error: 'Event not found' });
     }
-    if (events[0].is_active) {
-      return res.status(403).json({ error: 'Guest photos can be viewed after the event ends.' });
+    if (hostPhotosLocked(events[0])) {
+      return res.status(403).json({
+        error: 'Guest photos unlock when the event starts.',
+      });
     }
 
     const [rows] = await pool.query(
@@ -413,13 +416,13 @@ router.get('/:id/download', async (req, res) => {
 router.get('/:id/strips', async (req, res) => {
   try {
     const [events] = await pool.query(
-      'SELECT id, is_active FROM events WHERE id = ? AND owner_id = ? LIMIT 1',
+      'SELECT id, is_active, starts_at FROM events WHERE id = ? AND owner_id = ? LIMIT 1',
       [req.params.id, req.user.id]
     );
     if (!events.length) {
       return res.status(404).json({ error: 'Event not found' });
     }
-    if (events[0].is_active) {
+    if (hostPhotosLocked(events[0])) {
       return res.json({ strips: [], hasMore: false, nextCursor: null, photosLocked: true });
     }
 
@@ -443,14 +446,16 @@ router.get('/:id/strips', async (req, res) => {
 router.get('/:id/strips/:stripId', async (req, res) => {
   try {
     const [events] = await pool.query(
-      'SELECT id, is_active FROM events WHERE id = ? AND owner_id = ? LIMIT 1',
+      'SELECT id, is_active, starts_at FROM events WHERE id = ? AND owner_id = ? LIMIT 1',
       [req.params.id, req.user.id]
     );
     if (!events.length) {
       return res.status(404).json({ error: 'Event not found' });
     }
-    if (events[0].is_active) {
-      return res.status(403).json({ error: 'Guest photos can be viewed after the event ends.' });
+    if (hostPhotosLocked(events[0])) {
+      return res.status(403).json({
+        error: 'Guest photos unlock when the event starts.',
+      });
     }
 
     const [rows] = await pool.query(
@@ -472,14 +477,16 @@ router.patch('/:id/strips/:stripId', hostUploadLimiter, upload.single('image'), 
   let newImageKey = null;
   try {
     const [events] = await pool.query(
-      'SELECT id, is_active FROM events WHERE id = ? AND owner_id = ? LIMIT 1',
+      'SELECT id, is_active, starts_at FROM events WHERE id = ? AND owner_id = ? LIMIT 1',
       [req.params.id, req.user.id]
     );
     if (!events.length) {
       return res.status(404).json({ error: 'Event not found' });
     }
-    if (events[0].is_active) {
-      return res.status(403).json({ error: 'Guest photos can be viewed after the event ends.' });
+    if (hostPhotosLocked(events[0])) {
+      return res.status(403).json({
+        error: 'Guest photos unlock when the event starts.',
+      });
     }
 
     const [rows] = await pool.query(

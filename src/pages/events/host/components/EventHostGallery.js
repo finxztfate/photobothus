@@ -21,7 +21,7 @@ function EventHostGallery({
           <h2>{locked ? 'Guest photos' : 'Event gallery'}</h2>
           <span>
             {locked
-              ? `${total} photo${total === 1 ? '' : 's'} collected · hidden until the event ends`
+              ? `${total} photo${total === 1 ? '' : 's'} collected · hidden until the event starts`
               : `showing ${strips.length} of ${total} · Tap a strip to customize all photos`}
           </span>
         </div>
@@ -37,8 +37,8 @@ function EventHostGallery({
 
       {locked ? (
         <div className="event-host-gallery-empty">
-          <p>Guest photos stay hidden while the event is live.</p>
-          <p>End the event to review, download, and share them.</p>
+          <p>Guest photos stay hidden until the event starts.</p>
+          <p>Once it starts, you can review, download, and share them while the event is still live.</p>
         </div>
       ) : strips.length === 0 ? (
         <div className="event-host-gallery-empty">

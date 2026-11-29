@@ -1,6 +1,7 @@
 /* Event guest photobooth — 360–430px / 100dvh, finder follows the phone camera */
 
 .event-mobile-booth {
+  position: relative;
   width: 100%;
   max-width: 430px;
   min-width: min(100%, 360px);
@@ -233,6 +234,34 @@ button.event-booth-back {
   pointer-events: none;
 }
 
+/* Full-booth white screen = front / selfie flash (illuminates the subject). */
+.event-booth-screen-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: #ffffff;
+  pointer-events: none;
+  opacity: 1;
+}
+
+.event-booth-screen-flash.is-hold {
+  opacity: 1;
+}
+
+.event-booth-screen-flash.is-fade {
+  animation: event-booth-screen-flash-fade 200ms ease-out forwards;
+}
+
+.event-booth-screen-flash.is-burst {
+  animation: event-booth-screen-flash-fade 160ms ease-out forwards;
+}
+
+@keyframes event-booth-screen-flash-fade {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* Legacy viewfinder flash (kept for any local overlays). */
 .event-booth-flash {
   position: absolute;
   inset: 0;

@@ -89,6 +89,16 @@ export function formatEventDateTime(value) {
 }
 
 /** "6:00 – 11:00 PM", "From 6:00 PM", "Until 11:00 PM", or '' when no times are set. */
+/** Host gallery lock: hidden before start; visible after start even while live. */
+export function hostPhotosLocked(event, now = new Date()) {
+  if (!event) return true;
+  if (!event.isActive) return false;
+  if (!event.startsAt) return true;
+  const startMs = parseEventDate(event.startsAt)?.getTime();
+  if (startMs == null || Number.isNaN(startMs)) return true;
+  return startMs > now.getTime();
+}
+
 export function formatEventTimeRange(event) {
   const startDate = parseEventDate(event?.startsAt);
   const endDate = parseEventDate(event?.endsAt);

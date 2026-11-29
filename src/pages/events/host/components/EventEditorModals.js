@@ -28,7 +28,7 @@ export function EventDoneModal({ open, onTakeAnother, onClose }) {
     <div className="edit-download-modal" role="dialog" aria-modal="true" aria-labelledby="done-modal-title">
       <div className="edit-download-modal-card">
         <h2 id="done-modal-title">Your photos are with the host.</h2>
-        <p>They’re saved to this event. The host can download them after the event ends.</p>
+        <p>They’re saved to this event. The host can view and download them once the event has started.</p>
         <div className="custom-modal-actions">
           <button type="button" className="edit-download" onClick={onTakeAnother}>
             Take another

@@ -100,6 +100,22 @@ async function findOverlappingEvent(ownerId, startsAt, endsAt, { excludeEventId 
   return rows[0] || null;
 }
 
+/**
+ * Host gallery/download lock.
+ * Unlocked after the event ends, or while live once starts_at has passed.
+ * Live events with no start time stay locked until they end (legacy behavior).
+ */
+function hostPhotosLocked(event, now = new Date()) {
+  if (!event) return true;
+  const active = event.is_active == null ? !!event.isActive : !!event.is_active;
+  if (!active) return false;
+  const startsAt = event.starts_at ?? event.startsAt ?? null;
+  if (!startsAt) return true;
+  const startMs = new Date(startsAt).getTime();
+  if (Number.isNaN(startMs)) return true;
+  return startMs > now.getTime();
+}
+
 module.exports = {
   closeExpiredEvents,
   closeExpiredEventsQuietly,
@@ -107,4 +123,5 @@ module.exports = {
   readInstant,
   toDateOnly,
   findOverlappingEvent,
+  hostPhotosLocked,
 };

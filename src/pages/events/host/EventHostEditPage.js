@@ -147,7 +147,7 @@ function EventHostEditPage() {
         <p className="auth-subtitle">Update what guests see on the landing page and booth.</p>
         <p className="auth-hint">
           Each guest can upload {DEFAULT_MAX_GUEST_UPLOADS} photos to this event. Extra uploads are blocked.
-          Guest photos stay hidden until the event ends.
+          Guest photos unlock for you when the event starts.
         </p>
         {error && <p className="auth-error">{error}</p>}
 

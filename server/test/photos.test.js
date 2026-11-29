@@ -172,12 +172,32 @@ test('the event limit must be a sensible number', async () => {
 
 // ---- download all as one ZIP
 
-test('Download All is blocked while the event is live', async () => {
-  const event = app.db.addEvent({ owner_id: host.id, name: 'Still going' });
+test('Download All is blocked before the event starts', async () => {
+  const event = app.db.addEvent({
+    owner_id: host.id,
+    name: 'Still going',
+    starts_at: new Date(Date.now() + 60 * 60 * 1000),
+  });
   app.db.addStrip({ event_id: event.id, image_url: app.storeFile('live.png') });
   const live = await app.api('GET', `/api/events/${event.id}/download`, { as: host });
   assert.equal(live.status, 403);
-  assert.match(live.body.error, /after the event ends/i);
+  assert.match(live.body.error, /when the event starts/i);
+});
+
+test('Download All works after the event starts while still live', async () => {
+  const event = app.db.addEvent({
+    owner_id: host.id,
+    name: 'Started Live',
+    starts_at: new Date(Date.now() - 60 * 1000),
+    ends_at: new Date(Date.now() + 60 * 60 * 1000),
+  });
+  app.db.addStrip({ event_id: event.id, title: 'Guest One', image_url: app.storeFile('started.png') });
+  const token = app.signToken(host);
+  const response = await fetch(`${app.baseUrl}/api/events/${event.id}/download`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('content-type'), 'application/zip');
 });
 
 test('Download All sends every photo of the event as one ZIP', async () => {
@@ -259,11 +279,32 @@ test('guest uploads inherit event default strip title and look', async () => {
   assert.equal(created.body.strip.look.customBg, '#123456');
 });
 
-test('host cannot open a strip while the event is live', async () => {
-  const event = app.db.addEvent({ owner_id: host.id, name: 'Live session' });
+test('host cannot open a strip before the event starts', async () => {
+  const event = app.db.addEvent({
+    owner_id: host.id,
+    name: 'Live session',
+    starts_at: new Date(Date.now() + 60 * 60 * 1000),
+  });
   const created = await app.guestSessionUpload(event.code, 'guest-livekeyxx', { photoCount: 2 });
   const live = await app.api('GET', `/api/events/${event.id}/strips/${created.body.strip.id}`, { as: host });
   assert.equal(live.status, 403);
+});
+
+test('host can open a strip after the event starts while still live', async () => {
+  const event = app.db.addEvent({
+    owner_id: host.id,
+    name: 'Started session',
+    starts_at: new Date(Date.now() - 60 * 1000),
+    ends_at: new Date(Date.now() + 60 * 60 * 1000),
+  });
+  const created = await app.guestSessionUpload(event.code, 'guest-startedxx', { photoCount: 2 });
+  const opened = await app.api('GET', `/api/events/${event.id}/strips/${created.body.strip.id}`, { as: host });
+  assert.equal(opened.status, 200);
+  assert.equal(opened.body.strip.id, created.body.strip.id);
+
+  const listed = await app.api('GET', `/api/events/${event.id}/strips`, { as: host });
+  assert.equal(listed.body.photosLocked, undefined);
+  assert.equal(listed.body.strips.length, 1);
 });
 
 test('host can save a customized look after the event closes', async () => {

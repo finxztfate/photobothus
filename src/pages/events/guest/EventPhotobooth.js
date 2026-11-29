@@ -5,6 +5,7 @@ import { getLayoutById, getLayoutPhotoCount, resolveLayoutId } from '../../../da
 import { enterMobileFullscreen } from '../../../utils/mobileFullscreen';
 import { saveEventBoothSession } from '../../../utils/eventBoothSession';
 import { layoutsAllowedForGuest } from '../../../utils/eventLayoutCapacity';
+import { withFrontScreenFlash } from '../../../utils/boothFlash';
 import EventBoothCapture from './components/EventBoothCapture';
 import EventBoothReview from './components/EventBoothReview';
 import EventBoothDone from './components/EventBoothDone';
@@ -40,7 +41,9 @@ function EventPhotobooth() {
   const [isCapturing, setIsCapturing] = useState(false);
   const [countdown, setCountdown] = useState(null);
   const [timerSeconds, setTimerSeconds] = useState(3);
-  const [flash, setFlash] = useState(false);
+  const [flash, setFlash] = useState(null);
+  const [flashEnabled, setFlashEnabled] = useState(true);
+  const [facingMode, setFacingMode] = useState(null);
   const [selectedFilter, setSelectedFilter] = useState('normal');
   const [cameraError, setCameraError] = useState('');
   const [availableCameras, setAvailableCameras] = useState([]);
@@ -104,12 +107,15 @@ function EventPhotobooth() {
     if (!cameraRef.current || capturingRef.current) return;
     capturingRef.current = true;
     setIsCapturing(true);
-    setFlash(true);
-    window.setTimeout(() => setFlash(false), 180);
     try {
-      const dataUrl = await cameraRef.current.captureNative({
-        mirrored,
-        settleMs: 50,
+      const dataUrl = await withFrontScreenFlash({
+        enabled: flashEnabled,
+        facingMode,
+        setFlash,
+        capture: () => cameraRef.current.captureNative({
+          mirrored,
+          settleMs: 40,
+        }),
       });
       if (!dataUrl) {
         setCameraError('Camera not ready. Try again.');
@@ -139,7 +145,7 @@ function EventPhotobooth() {
       capturingRef.current = false;
       setIsCapturing(false);
     }
-  }, [mirrored, retakeIndex, selectedFilter, slotCount]);
+  }, [facingMode, flashEnabled, mirrored, retakeIndex, selectedFilter, slotCount]);
 
   const startCountdown = useCallback(() => {
     enterMobileFullscreen();
@@ -195,6 +201,12 @@ function EventPhotobooth() {
 
   return (
     <div className="event-mobile-booth" onPointerDown={onBoothInteract}>
+      {flash && (
+        <div
+          className={`event-booth-screen-flash is-${flash}`}
+          aria-hidden="true"
+        />
+      )}
       <div className="event-mobile-phone">
         {scene === 'done' ? (
           <EventBoothDone
@@ -233,7 +245,8 @@ function EventPhotobooth() {
             onFilterChange={setSelectedFilter}
             cameraError={cameraError}
             onCameraError={setCameraError}
-            flash={flash}
+            flashEnabled={flashEnabled}
+            onToggleFlash={() => setFlashEnabled((on) => !on)}
             availableCameras={availableCameras}
             selectedCamera={selectedCamera}
             onSwitchCamera={switchCamera}
@@ -241,6 +254,7 @@ function EventPhotobooth() {
             onToggleMirror={() => setMirrored((on) => !on)}
             finderAspect={finderAspect}
             onFinderAspect={setFinderAspect}
+            onFacingModeChange={setFacingMode}
             cameraRef={cameraRef}
             onShutter={startCountdown}
             onReview={() => setScene('review')}

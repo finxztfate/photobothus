@@ -1,6 +1,7 @@
 const { pool } = require('../db');
 const { signStripImageAccess, stripImageUrl } = require('./imageAccess');
 const { removeStoredFile } = require('./upload');
+const { hostPhotosLocked } = require('./eventSchedule');
 
 function parsePhotoUrls(value) {
   if (!value) return [];
@@ -61,11 +62,11 @@ async function canAccessStripImage(strip, user, guestKey) {
   if (strip.user_id && strip.user_id === user.id) return true;
   if (strip.event_id) {
     const [events] = await pool.query(
-      'SELECT owner_id, is_active FROM events WHERE id = ? LIMIT 1',
+      'SELECT owner_id, is_active, starts_at FROM events WHERE id = ? LIMIT 1',
       [strip.event_id]
     );
     if (events.length && events[0].owner_id === user.id) {
-      return !events[0].is_active;
+      return !hostPhotosLocked(events[0]);
     }
   }
   return false;

@@ -5,6 +5,7 @@ import LayoutPreview from '../components/LayoutPreview';
 import { getAvailableCameras, getFilterFrame } from '../data/photoboothData';
 import { getLayoutById, getLayoutPhotoCount, isPublicLayout, resolveLayoutId } from '../data/filterTemplates';
 import { enterMobileFullscreen } from '../utils/mobileFullscreen';
+import { withFrontScreenFlash } from '../utils/boothFlash';
 import './events/guest/EventPhotobooth.css';
 
 const LIVE_FILTERS = ['normal', 'bwfilm', 'vintage', 'seventies'];
@@ -45,7 +46,9 @@ function PhotoboothMobile() {
   const [isCapturing, setIsCapturing] = useState(false);
   const [countdown, setCountdown] = useState(null);
   const [timerSeconds, setTimerSeconds] = useState(3);
-  const [flash, setFlash] = useState(false);
+  const [flash, setFlash] = useState(null);
+  const [flashEnabled, setFlashEnabled] = useState(true);
+  const [facingMode, setFacingMode] = useState(null);
   const [selectedFilter, setSelectedFilter] = useState('normal');
   const [cameraError, setCameraError] = useState('');
   const [availableCameras, setAvailableCameras] = useState([]);
@@ -74,12 +77,15 @@ function PhotoboothMobile() {
     if (!cameraRef.current || capturingRef.current) return;
     capturingRef.current = true;
     setIsCapturing(true);
-    setFlash(true);
-    window.setTimeout(() => setFlash(false), 180);
     try {
-      const dataUrl = await cameraRef.current.captureNative({
-        mirrored,
-        settleMs: 50,
+      const dataUrl = await withFrontScreenFlash({
+        enabled: flashEnabled,
+        facingMode,
+        setFlash,
+        capture: () => cameraRef.current.captureNative({
+          mirrored,
+          settleMs: 40,
+        }),
       });
       if (!dataUrl) {
         setCameraError('Camera not ready. Try again.');
@@ -109,7 +115,7 @@ function PhotoboothMobile() {
       capturingRef.current = false;
       setIsCapturing(false);
     }
-  }, [mirrored, retakeIndex, selectedFilter, slotCount]);
+  }, [facingMode, flashEnabled, mirrored, retakeIndex, selectedFilter, slotCount]);
 
   const startCountdown = useCallback(() => {
     enterMobileFullscreen();
@@ -165,6 +171,12 @@ function PhotoboothMobile() {
 
   return (
     <div className="event-mobile-booth public-mobile-booth" onPointerDown={onBoothInteract}>
+      {flash && (
+        <div
+          className={`event-booth-screen-flash is-${flash}`}
+          aria-hidden="true"
+        />
+      )}
       <div className="event-mobile-phone">
         {scene === 'review' ? (
           <div className="event-booth-review">
@@ -216,6 +228,15 @@ function PhotoboothMobile() {
                 {shotNumber} / {slotCount}
               </p>
               <div className="event-booth-top-actions">
+                <button
+                  type="button"
+                  className={`event-booth-icon-btn${flashEnabled ? ' is-active' : ''}`}
+                  onClick={() => setFlashEnabled((on) => !on)}
+                  aria-pressed={flashEnabled}
+                  aria-label={flashEnabled ? 'Flash on' : 'Flash off'}
+                >
+                  Flash
+                </button>
                 {availableCameras.length > 1 && (
                   <button type="button" className="event-booth-icon-btn" onClick={switchCamera}>
                     Flip
@@ -245,6 +266,7 @@ function PhotoboothMobile() {
                   objectFit="cover"
                   deviceId={selectedCamera}
                   onError={setCameraError}
+                  onFacingModeChange={setFacingMode}
                   onVideoDimensionsChange={({ aspect }) => {
                     if (aspect > 0) setFinderAspect(aspect);
                   }}
@@ -254,7 +276,6 @@ function PhotoboothMobile() {
                 {countdown != null && (
                   <div className="event-booth-countdown" aria-live="assertive">{countdown}</div>
                 )}
-                {flash && <div className="event-booth-flash" />}
                 {capturedPhotos.length > 0 && (
                   <LayoutPreview
                     layout={layout}
