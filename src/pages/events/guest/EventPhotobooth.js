@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import { getAvailableCameras, getFilterFrame } from '../../../data/photoboothData';
-import { getLayoutById, getLayoutPhotoCount, resolveLayoutId } from '../../../data/stripLayouts';
-import useBoothHold, { captureAspectForHold } from '../../../hooks/useBoothHold';
+import {
+  getBoothCaptureAspect,
+  getLayoutById,
+  getLayoutPhotoCount,
+  resolveLayoutId,
+} from '../../../data/stripLayouts';
 import { enterMobileFullscreen } from '../../../utils/mobileFullscreen';
 import { saveEventBoothSession } from '../../../utils/eventBoothSession';
 import { layoutsAllowedForGuest } from '../../../utils/eventLayoutCapacity';
@@ -11,6 +15,8 @@ import EventBoothCapture from './components/EventBoothCapture';
 import EventBoothReview from './components/EventBoothReview';
 import EventBoothDone from './components/EventBoothDone';
 import './EventPhotobooth.css';
+
+const CAPTURE_ASPECT = getBoothCaptureAspect();
 
 const TIMER_CYCLE = [3, 5, 0];
 
@@ -50,15 +56,8 @@ function EventPhotobooth() {
   const [availableCameras, setAvailableCameras] = useState([]);
   const [selectedCamera, setSelectedCamera] = useState(null);
   const [mirrored, setMirrored] = useState(true);
-  const [finderAspect, setFinderAspect] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
-  const {
-    hold,
-    toggleHold,
-    requestMotionPermission,
-  } = useBoothHold({ enabled: scene === 'capture' });
-  const captureAspect = captureAspectForHold(hold);
 
   useEffect(() => {
     getAvailableCameras().then(setAvailableCameras);
@@ -122,7 +121,7 @@ function EventPhotobooth() {
         capture: () => cameraRef.current.captureBooth({
           mirrored,
           settleMs: 40,
-          aspect: captureAspect,
+          aspect: CAPTURE_ASPECT,
           fit: 'cover',
         }),
       });
@@ -154,11 +153,10 @@ function EventPhotobooth() {
       capturingRef.current = false;
       setIsCapturing(false);
     }
-  }, [captureAspect, facingMode, flashEnabled, mirrored, retakeIndex, selectedFilter, slotCount]);
+  }, [facingMode, flashEnabled, mirrored, retakeIndex, selectedFilter, slotCount]);
 
-  const startCountdown = useCallback(async () => {
+  const startCountdown = useCallback(() => {
     enterMobileFullscreen();
-    await requestMotionPermission();
     if (capturingRef.current || countdown != null) return;
     if (timerSeconds <= 0) {
       takeShot();
@@ -177,7 +175,7 @@ function EventPhotobooth() {
       }
       setCountdown(remaining);
     }, 1000);
-  }, [countdown, requestMotionPermission, takeShot, timerSeconds]);
+  }, [countdown, takeShot, timerSeconds]);
 
   useEffect(() => {
     const onKeyDown = (event) => {
@@ -207,14 +205,10 @@ function EventPhotobooth() {
   const onBoothInteract = (event) => {
     if (event.target instanceof Element && event.target.closest('.event-booth-back')) return;
     enterMobileFullscreen();
-    requestMotionPermission();
   };
 
   return (
-    <div
-      className={`event-mobile-booth${hold === 'landscape' ? ' is-hold-landscape' : ''}`}
-      onPointerDown={onBoothInteract}
-    >
+    <div className="event-mobile-booth" onPointerDown={onBoothInteract}>
       {flash && (
         <div
           className={`event-booth-screen-flash is-${flash}`}
@@ -266,11 +260,8 @@ function EventPhotobooth() {
             onSwitchCamera={switchCamera}
             mirrored={mirrored}
             onToggleMirror={() => setMirrored((on) => !on)}
-            finderAspect={captureAspect}
-            onFinderAspect={setFinderAspect}
+            finderAspect={CAPTURE_ASPECT}
             onFacingModeChange={setFacingMode}
-            cameraOrientation={hold}
-            onToggleFrame={toggleHold}
             cameraRef={cameraRef}
             onShutter={startCountdown}
             onReview={() => setScene('review')}

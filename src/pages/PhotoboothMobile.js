@@ -4,13 +4,14 @@ import Camera from '../components/Camera';
 import LayoutPreview from '../components/LayoutPreview';
 import { getAvailableCameras, getFilterFrame } from '../data/photoboothData';
 import { getLayoutById, getLayoutPhotoCount, isPublicLayout, resolveLayoutId } from '../data/filterTemplates';
-import useBoothHold, { captureAspectForHold } from '../hooks/useBoothHold';
+import { getBoothCaptureAspect } from '../data/stripLayouts';
 import { enterMobileFullscreen } from '../utils/mobileFullscreen';
 import { withFrontScreenFlash } from '../utils/boothFlash';
 import './events/guest/EventPhotobooth.css';
 
 const LIVE_FILTERS = ['normal', 'bwfilm', 'vintage', 'seventies'];
 const TIMER_CYCLE = [3, 5, 0];
+const CAPTURE_ASPECT = getBoothCaptureAspect();
 
 function nextTimer(seconds) {
   const index = TIMER_CYCLE.indexOf(seconds);
@@ -55,14 +56,6 @@ function PhotoboothMobile() {
   const [availableCameras, setAvailableCameras] = useState([]);
   const [selectedCamera, setSelectedCamera] = useState(null);
   const [mirrored, setMirrored] = useState(true);
-  const [finderAspect, setFinderAspect] = useState(null);
-  const {
-    hold,
-    toggleHold,
-    requestMotionPermission,
-  } = useBoothHold({ enabled: scene === 'capture' });
-  const captureAspect = captureAspectForHold(hold);
-  const frameLabel = hold === 'landscape' ? 'Wide' : 'Tall';
 
   useEffect(() => {
     getAvailableCameras().then(setAvailableCameras);
@@ -93,7 +86,7 @@ function PhotoboothMobile() {
         capture: () => cameraRef.current.captureBooth({
           mirrored,
           settleMs: 40,
-          aspect: captureAspect,
+          aspect: CAPTURE_ASPECT,
           fit: 'cover',
         }),
       });
@@ -125,11 +118,10 @@ function PhotoboothMobile() {
       capturingRef.current = false;
       setIsCapturing(false);
     }
-  }, [captureAspect, facingMode, flashEnabled, mirrored, retakeIndex, selectedFilter, slotCount]);
+  }, [facingMode, flashEnabled, mirrored, retakeIndex, selectedFilter, slotCount]);
 
-  const startCountdown = useCallback(async () => {
+  const startCountdown = useCallback(() => {
     enterMobileFullscreen();
-    await requestMotionPermission();
     if (capturingRef.current || countdown != null) return;
     if (timerSeconds <= 0) {
       takeShot();
@@ -148,7 +140,7 @@ function PhotoboothMobile() {
       }
       setCountdown(remaining);
     }, 1000);
-  }, [countdown, requestMotionPermission, takeShot, timerSeconds]);
+  }, [countdown, takeShot, timerSeconds]);
 
   useEffect(() => {
     const onKeyDown = (event) => {
@@ -178,14 +170,10 @@ function PhotoboothMobile() {
   const onBoothInteract = (event) => {
     if (event.target instanceof Element && event.target.closest('.event-booth-back')) return;
     enterMobileFullscreen();
-    requestMotionPermission();
   };
 
   return (
-    <div
-      className={`event-mobile-booth public-mobile-booth${hold === 'landscape' ? ' is-hold-landscape' : ''}`}
-      onPointerDown={onBoothInteract}
-    >
+    <div className="event-mobile-booth public-mobile-booth" onPointerDown={onBoothInteract}>
       {flash && (
         <div
           className={`event-booth-screen-flash is-${flash}`}
@@ -245,15 +233,6 @@ function PhotoboothMobile() {
               <div className="event-booth-top-actions">
                 <button
                   type="button"
-                  className="event-booth-icon-btn is-active"
-                  onClick={toggleHold}
-                  aria-label={`Frame ${frameLabel}. Tap to switch tall or wide crop.`}
-                  title="Switch tall / wide crop"
-                >
-                  {frameLabel}
-                </button>
-                <button
-                  type="button"
                   className={`event-booth-icon-btn${flashEnabled ? ' is-active' : ''}`}
                   onClick={() => setFlashEnabled((on) => !on)}
                   aria-pressed={flashEnabled}
@@ -277,27 +256,20 @@ function PhotoboothMobile() {
               </div>
             </div>
 
-            <p className="event-booth-hold-hint" role="status">
-              Frame {frameLabel} — tap Frame to switch. Flip is front/back camera.
-            </p>
-
             <div className="event-booth-stage">
               <div
-                className={`event-booth-viewfinder${hold === 'landscape' ? ' is-wide' : ' is-tall'}`}
-                style={{ '--finder-aspect': String(captureAspect) }}
+                className="event-booth-viewfinder is-wide"
+                style={{ '--finder-aspect': String(CAPTURE_ASPECT) }}
               >
                 <Camera
                   ref={cameraRef}
                   selectedFilter={selectedFilter}
                   mirrored={mirrored}
-                  orientation={hold === 'landscape' ? 'landscape' : 'portrait'}
+                  orientation="portrait"
                   objectFit="cover"
                   deviceId={selectedCamera}
                   onError={setCameraError}
                   onFacingModeChange={setFacingMode}
-                  onVideoDimensionsChange={({ aspect }) => {
-                    if (aspect > 0) setFinderAspect(aspect);
-                  }}
                   showFullscreenButton={false}
                   sharp
                 />

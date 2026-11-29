@@ -37,17 +37,12 @@ function EventBoothCapture({
   mirrored,
   onToggleMirror,
   finderAspect,
-  onFinderAspect,
   onFacingModeChange,
-  cameraOrientation = 'portrait',
-  onToggleFrame,
   cameraRef,
   onShutter,
   onReview,
   onRetakeIndex,
 }) {
-  const frameLabel = cameraOrientation === 'landscape' ? 'Wide' : 'Tall';
-
   return (
     <>
       <div className="event-booth-topbar">
@@ -58,15 +53,6 @@ function EventBoothCapture({
           Photo {shotNumber} of {slotCount}
         </p>
         <div className="event-booth-top-actions">
-          <button
-            type="button"
-            className={`event-booth-icon-btn is-active`}
-            onClick={onToggleFrame}
-            aria-label={`Frame ${frameLabel}. Tap to switch tall or wide crop.`}
-            title="Switch tall / wide crop"
-          >
-            {frameLabel}
-          </button>
           <button
             type="button"
             className={`event-booth-icon-btn${flashEnabled ? ' is-active' : ''}`}
@@ -92,27 +78,20 @@ function EventBoothCapture({
         </div>
       </div>
 
-      <p className="event-booth-hold-hint" role="status">
-        Frame {frameLabel} — tap Frame to switch. Flip is front/back camera.
-      </p>
-
       <div className="event-booth-stage">
         <div
-          className={`event-booth-viewfinder${cameraOrientation === 'landscape' ? ' is-wide' : ' is-tall'}`}
+          className="event-booth-viewfinder is-wide"
           style={finderAspect ? { '--finder-aspect': String(finderAspect) } : undefined}
         >
           <Camera
             ref={cameraRef}
             selectedFilter={selectedFilter}
             mirrored={mirrored}
-            orientation={cameraOrientation === 'landscape' ? 'landscape' : 'portrait'}
+            orientation="portrait"
             objectFit="cover"
             deviceId={selectedCamera}
             onError={onCameraError}
             onFacingModeChange={onFacingModeChange}
-            onVideoDimensionsChange={({ aspect }) => {
-              if (aspect > 0) onFinderAspect(aspect);
-            }}
             showFullscreenButton={false}
             sharp
           />
