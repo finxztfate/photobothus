@@ -62,7 +62,9 @@ export async function saveEventBoothSession({ code, layoutId, photos, defaultStr
   );
   const stripTitle = String(defaultStripTitle || '').trim() || 'Event strip';
   const previewFile = await previewFileForLayout(layoutId, photos, photoFiles[0], defaultStripLook, stripTitle);
-  const look = normalizeDefaultLook(defaultStripLook);
+  // Preview uses the full look locally. Don't re-upload data-URL backgrounds —
+  // the server already has them on the event and copies default_strip_look_json.
+  const look = lookPayloadForUpload(defaultStripLook);
   return uploadEventSession(code, {
     guestKey: getEventGuestKey(code),
     title: stripTitle,
@@ -71,4 +73,14 @@ export async function saveEventBoothSession({ code, layoutId, photos, defaultStr
     previewFile,
     photoFiles,
   });
+}
+
+/** Drop oversized inline backgrounds from the multipart look field. */
+function lookPayloadForUpload(look) {
+  const normalized = normalizeDefaultLook(look);
+  if (!normalized) return null;
+  if (typeof normalized.customBg === 'string' && normalized.customBg.startsWith('data:')) {
+    return null;
+  }
+  return normalized;
 }

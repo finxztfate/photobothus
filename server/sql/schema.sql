@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS strips (
   image_url VARCHAR(500) NOT NULL,
   layout_id INT UNSIGNED DEFAULT NULL,
   photo_urls TEXT DEFAULT NULL,
-  look_json TEXT DEFAULT NULL,
+  look_json MEDIUMTEXT DEFAULT NULL,
   spotlight_opt_in TINYINT(1) NOT NULL DEFAULT 0,
   spotlight_status VARCHAR(16) NOT NULL DEFAULT 'none',
   spotlight_details TEXT DEFAULT NULL,

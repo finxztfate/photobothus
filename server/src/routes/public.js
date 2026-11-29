@@ -278,6 +278,11 @@ router.post('/events/:code/strips', publicUploadLimiter, uploadSession, async (r
       uploadsRemaining: Math.max(0, maxGuestUploads - nextCount),
     });
   } catch (err) {
+    if (err.code === 'ER_DATA_TOO_LONG') {
+      return res.status(400).json({
+        error: 'Strip look data is too large for this event. Ask the host to use a smaller background photo.',
+      });
+    }
     const status = err.status || 500;
     if (status >= 500) console.error(err);
     const message =

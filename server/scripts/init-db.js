@@ -194,25 +194,33 @@ async function ensureSpotlightColumn(connection, database) {
 
 async function ensureStripSessionColumns(connection, database) {
   const [columns] = await connection.query(
-    `SELECT COLUMN_NAME AS name FROM information_schema.COLUMNS
+    `SELECT COLUMN_NAME AS name, DATA_TYPE AS dataType FROM information_schema.COLUMNS
      WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'strips'
        AND COLUMN_NAME IN ('layout_id', 'photo_urls', 'look_json')`,
     [database]
   );
-  const existing = new Set(columns.map((column) => column.name));
+  const byName = new Map(columns.map((column) => [column.name, column]));
   const changes = [];
-  if (!existing.has('layout_id')) {
+  if (!byName.has('layout_id')) {
     changes.push('ADD COLUMN layout_id INT UNSIGNED DEFAULT NULL AFTER image_url');
   }
-  if (!existing.has('photo_urls')) {
+  if (!byName.has('photo_urls')) {
     changes.push('ADD COLUMN photo_urls TEXT DEFAULT NULL AFTER layout_id');
   }
-  if (!existing.has('look_json')) {
-    changes.push('ADD COLUMN look_json TEXT DEFAULT NULL AFTER photo_urls');
+  if (!byName.has('look_json')) {
+    changes.push('ADD COLUMN look_json MEDIUMTEXT DEFAULT NULL AFTER photo_urls');
   }
   if (changes.length) {
     await connection.query(`ALTER TABLE strips ${changes.join(', ')}`);
     console.log('Added strip session columns');
+  }
+
+  const look = byName.get('look_json');
+  if (look && String(look.dataType || '').toLowerCase() === 'text') {
+    await connection.query(
+      'ALTER TABLE strips MODIFY COLUMN look_json MEDIUMTEXT DEFAULT NULL'
+    );
+    console.log('Widened strips.look_json to MEDIUMTEXT');
   }
 }
 
