@@ -2,7 +2,12 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { apiRequest, getEventGuestKey } from '../../../utils/api';
-import { formatEventTimeRange, parseEventDate } from '../../../utils/eventSchedule';
+import {
+  formatEventDateTime,
+  formatEventTimeRange,
+  guestBoothLocked,
+  parseEventDate,
+} from '../../../utils/eventSchedule';
 import { DEFAULT_MAX_GUEST_UPLOADS } from '../../../data/eventLimits';
 import { clearEditorSession } from '../../../utils/eventSession';
 import './EventPublic.css';
@@ -67,6 +72,8 @@ function EventPublic() {
   };
 
   const live = event && event.isActive !== false;
+  const boothLocked = guestBoothLocked(event);
+  const opensAt = event?.startsAt ? formatEventDateTime(event.startsAt) : '';
   const when = event ? formatEventDate(event.eventDate) : null;
   const time = event ? formatEventTimeRange(event) : null;
 
@@ -106,8 +113,8 @@ function EventPublic() {
         </div>
       ) : (
         <div className="event-public-main page-fade">
-          <p className={`event-public-kicker${live ? ' is-live' : ''}`}>
-            {live ? 'Guest booth' : 'Event closed'}
+          <p className={`event-public-kicker${live && !boothLocked ? ' is-live' : ''}`}>
+            {!live ? 'Event closed' : boothLocked ? 'Not started yet' : 'Guest booth'}
           </p>
           <h1>{event.name}</h1>
           <p className="event-public-lead">
@@ -148,6 +155,11 @@ function EventPublic() {
           {!live ? (
             <p className="event-public-alert" role="status">
               This event is closed. The guest link is no longer available.
+            </p>
+          ) : boothLocked ? (
+            <p className="event-public-alert" role="status">
+              The booth opens when the event starts
+              {opensAt ? ` · ${opensAt}` : ''}.
             </p>
           ) : (
             <div className="event-public-cta">

@@ -99,6 +99,19 @@ export function hostPhotosLocked(event, now = new Date()) {
   return startMs > now.getTime();
 }
 
+/**
+ * Guest booth/camera lock: closed events and events that have not started yet.
+ * Active events with no start time stay open (legacy).
+ */
+export function guestBoothLocked(event, now = new Date()) {
+  if (!event) return true;
+  if (event.isActive === false) return true;
+  if (!event.startsAt) return false;
+  const startMs = parseEventDate(event.startsAt)?.getTime();
+  if (startMs == null || Number.isNaN(startMs)) return false;
+  return startMs > now.getTime();
+}
+
 export function formatEventTimeRange(event) {
   const startDate = parseEventDate(event?.startsAt);
   const endDate = parseEventDate(event?.endsAt);

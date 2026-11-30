@@ -171,9 +171,9 @@ function createFakeDb() {
       [tables.events.filter((e) => e.id === Number(id))]],
     [/^SELECT id, name, host_name, event_date, starts_at, ends_at, location, welcome_message, hashtags, default_strip_title, default_strip_look_json, strips_enabled, allowed_layouts, code, is_active, created_at FROM events WHERE code = \?/, ([code]) =>
       [tables.events.filter((e) => e.code === code)]],
-    [/^SELECT id, is_active, allowed_layouts, default_strip_title, default_strip_look_json FROM events WHERE code = \?/, ([code]) =>
+    [/^SELECT id, is_active, starts_at, allowed_layouts, default_strip_title, default_strip_look_json FROM events WHERE code = \?/, ([code]) =>
       [tables.events.filter((e) => e.code === code)]],
-    [/^SELECT id, is_active FROM events WHERE code = \?/, ([code]) => [tables.events.filter((e) => e.code === code)]],
+    [/^SELECT id, is_active, starts_at FROM events WHERE code = \?/, ([code]) => [tables.events.filter((e) => e.code === code)]],
     [/^SELECT id, name, starts_at, ends_at FROM events WHERE owner_id = \? AND is_active = 1 AND starts_at IS NOT NULL AND ends_at IS NOT NULL AND \(\? IS NULL OR id <> \?\) AND starts_at < \? AND ends_at > \?/, ([ownerId, excludeId, , endsAt, startsAt]) => {
       const rows = tables.events.filter((event) => {
         if (event.owner_id !== ownerId || event.is_active !== 1) return false;

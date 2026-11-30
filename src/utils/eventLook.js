@@ -95,7 +95,7 @@ export async function applyLookToEventStrips({
       dateX: mappedLook.dateX,
       dateY: mappedLook.dateY,
       dateFont: mappedLook.dateFont,
-      brandText: item.title || 'Event strip',
+      brandText: item.title || 'PHOTOBOTH.US',
       brandColor: mappedLook.brandColor || null,
       brandSize: mappedLook.brandSize || 'md',
     });

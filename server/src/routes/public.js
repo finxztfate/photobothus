@@ -6,7 +6,7 @@ const { loadPublicSpotlight } = require('../utils/spotlight');
 const { optionalAuth } = require('../middleware/auth');
 const { rateLimit } = require('../middleware/rateLimit');
 const { getMaxGuestUploads, getMaxEventUploads } = require('../utils/settings');
-const { closeExpiredEventsQuietly, toDateOnly } = require('../utils/eventSchedule');
+const { closeExpiredEventsQuietly, guestBoothLocked, toDateOnly } = require('../utils/eventSchedule');
 const {
   parseAllowedLayouts,
   estimateEventStripLimit,
@@ -190,7 +190,7 @@ router.post('/events/:code/strips', publicUploadLimiter, uploadSession, async (r
     // An upload that arrives after the event's end time is refused like any closed event.
     await closeExpiredEventsQuietly();
     const [events] = await pool.query(
-      `SELECT id, is_active, allowed_layouts, default_strip_title, default_strip_look_json
+      `SELECT id, is_active, starts_at, allowed_layouts, default_strip_title, default_strip_look_json
        FROM events WHERE code = ? LIMIT 1`,
       [code]
     );
@@ -204,6 +204,9 @@ router.post('/events/:code/strips', publicUploadLimiter, uploadSession, async (r
     }
     if (!events[0].is_active) {
       return res.status(403).json({ error: 'This event is closed' });
+    }
+    if (guestBoothLocked(events[0])) {
+      return res.status(403).json({ error: 'This event has not started yet' });
     }
     if (!guestKey) {
       return res.status(400).json({ error: 'Guest key is required for event uploads' });
@@ -249,7 +252,7 @@ router.post('/events/:code/strips', publicUploadLimiter, uploadSession, async (r
     const title =
       String(req.body.title || '').trim() ||
       String(events[0].default_strip_title || '').trim() ||
-      'Event strip';
+      'PHOTOBOTH.US';
     const photoKeys = [];
     for (const file of photos) {
       const key = await prepareUploadedImage(file);
@@ -304,7 +307,7 @@ router.patch('/events/:code/strips/:id', publicUploadLimiter, uploadSession, asy
     const guestKey = normalizeGuestKey(req.body.guestKey);
     await closeExpiredEventsQuietly();
     const [events] = await pool.query(
-      'SELECT id, is_active FROM events WHERE code = ? LIMIT 1',
+      'SELECT id, is_active, starts_at FROM events WHERE code = ? LIMIT 1',
       [code]
     );
     if (!events.length) {
@@ -312,6 +315,9 @@ router.patch('/events/:code/strips/:id', publicUploadLimiter, uploadSession, asy
     }
     if (!events[0].is_active) {
       return res.status(403).json({ error: 'This event is closed' });
+    }
+    if (guestBoothLocked(events[0])) {
+      return res.status(403).json({ error: 'This event has not started yet' });
     }
     if (!guestKey) {
       return res.status(400).json({ error: 'Guest key is required for event uploads' });

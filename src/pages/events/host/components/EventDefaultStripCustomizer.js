@@ -67,7 +67,7 @@ async function renderPreviewLayout(layout, title, look) {
       customBg: look?.customBg || '#000000',
       customBorder: look?.customBorder || '#000000',
       showDate: false,
-      brandText: title || 'Event strip',
+      brandText: title || 'PHOTOBOTH.US',
       brandColor: look?.brandColor || '#ffffff',
       brandSize: look?.brandSize || 'md',
       ...PREVIEW_RENDER,
@@ -259,13 +259,13 @@ function EventDefaultStripCustomizer({
               <input
                 value={draftTitle}
                 onChange={(event) => setDraftTitle(cleanTitle(event.target.value))}
-                placeholder="Event strip"
+                placeholder="PHOTOBOTH.US"
                 maxLength={140}
               />
               <button
                 type="button"
                 className="event-strip-title-apply"
-                onClick={() => onTitleChange(cleanTitle(draftTitle) || 'Event strip')}
+                onClick={() => onTitleChange(cleanTitle(draftTitle) || 'PHOTOBOTH.US')}
               >
                 Apply
               </button>
@@ -342,7 +342,7 @@ function EventDefaultStripCustomizer({
             </div>
           </div>
           <p className="event-strip-title-hint">
-            Current preview title: <strong>{title || 'Event strip'}</strong>
+            Current preview title: <strong>{title || 'PHOTOBOTH.US'}</strong>
           </p>
 
           <div className="event-strip-defaults-panel">
@@ -405,7 +405,6 @@ function EventDefaultStripCustomizer({
                       aria-label="Upload background photo"
                     />
                   </label>
-                  <p className="event-strip-bg-help">Upload one image to use as the default strip background.</p>
                 </>
               )}
               {bgError ? <p className="event-strip-bg-error">{bgError}</p> : null}
@@ -443,7 +442,7 @@ function EventDefaultStripCustomizer({
                 </div>
                 <div className="event-strip-slide-copy">
                   <p className="event-strip-preview-name">{activeLayout.name}</p>
-                  <p className="event-strip-preview-meta">{title || 'Event strip'}</p>
+                  <p className="event-strip-preview-meta">{title || 'PHOTOBOTH.US'}</p>
                   <p className="event-strip-slide-count">
                     {slideIndex + 1} / {shownLayouts.length}
                   </p>

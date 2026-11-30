@@ -135,7 +135,7 @@ async function ensureFontLoaded(fontFamily, size = 12) {
   }
 }
 
-const BRAND_TEXT = 'PHOTOBOOTH.US';
+const BRAND_TEXT = 'PHOTOBOTH.US';
 const BRAND_FONT = '"Krona One", "Fredoka", sans-serif';
 
 function hexLuminance(hex) {

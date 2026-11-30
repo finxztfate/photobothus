@@ -186,7 +186,7 @@ function AdminShell({ theme = 'dark', toggleTheme }) {
         </main>
       </div>
 
-      <footer className="admin-footer">PHOTOBOOTH.US</footer>
+      <footer className="admin-footer">PHOTOBOTH.US</footer>
     </div>
   );
 }

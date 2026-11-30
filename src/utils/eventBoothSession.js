@@ -42,7 +42,7 @@ async function previewFileForLayout(layoutId, photos, fallbackFile, look, stripT
       dateX: normalizedLook?.dateX,
       dateY: normalizedLook?.dateY,
       dateFont: normalizedLook?.dateFont,
-      brandText: String(stripTitle || '').trim() || 'Event strip',
+      brandText: String(stripTitle || '').trim() || 'PHOTOBOTH.US',
       brandColor: normalizedLook?.brandColor || '#ffffff',
       brandSize: normalizedLook?.brandSize || 'md',
     });
@@ -60,7 +60,7 @@ export async function saveEventBoothSession({ code, layoutId, photos, defaultStr
   const photoFiles = await Promise.all(
     photos.map((photo, index) => dataUrlToFile(photo.src, `event-photo-${index + 1}.png`))
   );
-  const stripTitle = String(defaultStripTitle || '').trim() || 'Event strip';
+  const stripTitle = String(defaultStripTitle || '').trim() || 'PHOTOBOTH.US';
   const previewFile = await previewFileForLayout(layoutId, photos, photoFiles[0], defaultStripLook, stripTitle);
   // Preview uses the full look locally. Don't re-upload data-URL backgrounds —
   // the server already has them on the event and copies default_strip_look_json.

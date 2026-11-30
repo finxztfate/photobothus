@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useParams } from 'react-router-dom';
 import { apiRequest } from '../../../utils/api';
+import { guestBoothLocked } from '../../../utils/eventSchedule';
 import './EventGuestShell.css';
 
 function EventGuestShell() {
@@ -38,8 +39,9 @@ function EventGuestShell() {
     };
   }, [code]);
 
-  const closed = !!event && event.isActive === false;
+  const boothLocked = guestBoothLocked(event);
   const infoPath = `/e/${code}`;
+  const boothRoutesBlocked = boothLocked && location.pathname !== infoPath;
 
   if (!checked) {
     return (
@@ -51,7 +53,7 @@ function EventGuestShell() {
     );
   }
 
-  if (closed && location.pathname !== infoPath) {
+  if (boothRoutesBlocked) {
     return <Navigate to={infoPath} replace />;
   }
 
@@ -85,8 +87,8 @@ function EventGuestShell() {
             <NavLink to={`/e/${code}`} end>
               Event
             </NavLink>
-            {!closed && <NavLink to={`/e/${code}/layouts`}>Layouts</NavLink>}
-            {!closed && <NavLink to={`/e/${code}/photobooth`}>Booth</NavLink>}
+            {!boothLocked && <NavLink to={`/e/${code}/layouts`}>Layouts</NavLink>}
+            {!boothLocked && <NavLink to={`/e/${code}/photobooth`}>Booth</NavLink>}
           </nav>
         </header>
       )}

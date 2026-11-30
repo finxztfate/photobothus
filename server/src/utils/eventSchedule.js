@@ -116,6 +116,21 @@ function hostPhotosLocked(event, now = new Date()) {
   return startMs > now.getTime();
 }
 
+/**
+ * Guest booth/camera lock: closed events and events that have not started yet.
+ * Active events with no start time stay open (legacy / tests).
+ */
+function guestBoothLocked(event, now = new Date()) {
+  if (!event) return true;
+  const active = event.is_active == null ? !!event.isActive : !!event.is_active;
+  if (!active) return true;
+  const startsAt = event.starts_at ?? event.startsAt ?? null;
+  if (!startsAt) return false;
+  const startMs = new Date(startsAt).getTime();
+  if (Number.isNaN(startMs)) return false;
+  return startMs > now.getTime();
+}
+
 module.exports = {
   closeExpiredEvents,
   closeExpiredEventsQuietly,
@@ -124,4 +139,5 @@ module.exports = {
   toDateOnly,
   findOverlappingEvent,
   hostPhotosLocked,
+  guestBoothLocked,
 };

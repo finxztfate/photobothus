@@ -1,4 +1,11 @@
-import { buildSchedule, formatEventTimeRange, minEndTime, parseEventDate, toTimeInputValue } from './eventSchedule';
+import {
+  buildSchedule,
+  formatEventTimeRange,
+  guestBoothLocked,
+  minEndTime,
+  parseEventDate,
+  toTimeInputValue,
+} from './eventSchedule';
 
 describe('buildSchedule', () => {
   test('no times means no schedule', () => {
@@ -75,5 +82,30 @@ describe('parseEventDate', () => {
   test('empty and invalid values are null', () => {
     expect(parseEventDate('')).toBeNull();
     expect(parseEventDate('not a date')).toBeNull();
+  });
+});
+
+describe('guestBoothLocked', () => {
+  test('blocks guests before the start time', () => {
+    const now = new Date('2026-11-20T10:00:00');
+    expect(guestBoothLocked({
+      isActive: true,
+      startsAt: new Date('2026-11-20T18:00:00').toISOString(),
+    }, now)).toBe(true);
+  });
+
+  test('opens the booth once the start time has passed', () => {
+    const now = new Date('2026-11-20T18:00:00');
+    expect(guestBoothLocked({
+      isActive: true,
+      startsAt: new Date('2026-11-20T18:00:00').toISOString(),
+    }, now)).toBe(false);
+  });
+
+  test('keeps closed events locked', () => {
+    expect(guestBoothLocked({
+      isActive: false,
+      startsAt: new Date('2026-11-20T10:00:00').toISOString(),
+    }, new Date('2026-11-20T12:00:00'))).toBe(true);
   });
 });

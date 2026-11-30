@@ -25,7 +25,7 @@ function EventHostCreatePage() {
     welcomeMessage: '',
     hashtags: '',
     allowedLayouts: allLayoutIds(),
-    defaultStripTitle: 'Event strip',
+    defaultStripTitle: 'PHOTOBOTH.US',
     defaultStripLook: {
       customBg: '#000000',
       customBorder: '#000000',
@@ -126,7 +126,7 @@ function EventHostCreatePage() {
           hashtags: form.hashtags,
           stripsEnabled: true,
           allowedLayouts: serializeAllowedLayoutsForApi(form.allowedLayouts),
-          defaultStripTitle: String(form.defaultStripTitle || '').trim() || 'Event strip',
+          defaultStripTitle: String(form.defaultStripTitle || '').trim() || 'PHOTOBOTH.US',
           defaultStripLook: form.defaultStripLook,
         },
       });

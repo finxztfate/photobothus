@@ -135,6 +135,18 @@ test('a guest is stopped after 1 upload to the same event', async () => {
   assert.match(refused.body.error, /1 photos/);
 });
 
+test('guests cannot upload before the event starts', async () => {
+  const event = app.db.addEvent({
+    owner_id: host.id,
+    name: 'Not yet',
+    starts_at: new Date(Date.now() + 60 * 60 * 1000),
+    ends_at: new Date(Date.now() + 2 * 60 * 60 * 1000),
+  });
+  const refused = await app.guestUpload(event.code, 'guest-beforestart');
+  assert.equal(refused.status, 403);
+  assert.match(refused.body.error, /not started/i);
+});
+
 // ---- per-event photo cap
 
 test('an event stops accepting photos at the event limit, whatever guest key is sent', async () => {
@@ -285,8 +297,13 @@ test('host cannot open a strip before the event starts', async () => {
     name: 'Live session',
     starts_at: new Date(Date.now() + 60 * 60 * 1000),
   });
-  const created = await app.guestSessionUpload(event.code, 'guest-livekeyxx', { photoCount: 2 });
-  const live = await app.api('GET', `/api/events/${event.id}/strips/${created.body.strip.id}`, { as: host });
+  const strip = app.db.addStrip({
+    event_id: event.id,
+    guest_key: 'guest-livekeyxx',
+    image_url: app.storeFile('before-start.png'),
+    photo_urls: JSON.stringify(['before-start.png']),
+  });
+  const live = await app.api('GET', `/api/events/${event.id}/strips/${strip.id}`, { as: host });
   assert.equal(live.status, 403);
 });
 
